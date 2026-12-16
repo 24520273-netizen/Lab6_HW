@@ -196,3 +196,17 @@ Date: 2026-12-16
 
 These are inherited baseline observations,
 not newly introduced AI implementation failures.
+
+## HW2-A01 - Remediation Update
+
+- Vitest upgraded from 3.2.7 to 5.1.2.
+- Full dependency audit: 0 vulnerabilities.
+- Production dependency audit: 0 vulnerabilities.
+- TypeScript: PASS.
+- ESLint: PASS.
+- Vitest: 65/65 PASS.
+- Playwright E2E: 2/2 PASS.
+- Production build: PASS.
+- No application source or test assertions modified.
+- No forced audit remediation used.
+- Status: Resolved.
