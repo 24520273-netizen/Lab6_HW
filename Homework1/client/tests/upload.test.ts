@@ -12,6 +12,8 @@ const signed = {
 };
 
 const post = {
+  createdAt: "2026-12-16T04:00:00.000Z",
+  updatedAt: "2026-12-16T04:00:00.000Z",
   _id: "post-1",
   authorUid: "user-1",
   mediaUrl: signed.mediaUrl,

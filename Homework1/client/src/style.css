@@ -98,3 +98,69 @@ small {
   outline: 3px solid #60a5fa;
   outline-offset: 3px;
 }
+
+.evidence-feed {
+  display: grid;
+  gap: 20px;
+}
+
+.evidence-card {
+  padding: 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.evidence-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+
+.evidence-header time {
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.evidence-image {
+  width: 100%;
+  background: #f1f5f9;
+  object-fit: contain;
+}
+
+.evidence-caption {
+  overflow-wrap: anywhere;
+}
+
+.verify-button {
+  min-height: 44px;
+  background: #1d4ed8;
+}
+
+.verify-button[aria-pressed="true"] {
+  background: #166534;
+}
+
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .container {
+    margin: 16px auto;
+    padding: 0 12px;
+  }
+
+  section {
+    padding: 16px;
+  }
+
+  .evidence-card {
+    padding: 12px;
+  }
+}

@@ -15,6 +15,8 @@ export interface SignedUpload {
 }
 
 export interface PostRecord {
+  createdAt: string;
+  updatedAt: string;
   _id: string;
   authorUid: string;
   mediaUrl: string;
@@ -38,12 +40,16 @@ const cloudinaryUploadSchema = z.object({
   ticketExpiresIn: z.literal(300)
 });
 
-const postSchema: z.ZodType<PostRecord> = z.object({
+export const postSchema: z.ZodType<PostRecord> = z.object({
   _id: z.string().min(1),
   authorUid: z.string().min(1),
   mediaUrl: z.string().url(),
-  caption: z.string()
+  caption: z.string(),
+  createdAt: z.string().datetime({ offset: true }),
+  updatedAt: z.string().datetime({ offset: true })
 });
+
+export const feedSchema = z.array(postSchema);
 
 export async function publishPost(
   input: UploadInput,

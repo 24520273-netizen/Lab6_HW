@@ -75,6 +75,8 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
       json: {
         _id: "post-1",
         authorUid: "mock-user",
+        createdAt: "2026-12-16T04:00:00.000Z",
+        updatedAt: "2026-12-16T04:00:00.000Z",
         mediaUrl: "https://cdn.example.test/image.png",
         caption: "Exercise 1 E2E"
       }

@@ -15,6 +15,8 @@ const signed = {
 };
 
 const post = {
+  createdAt: "2026-12-16T04:00:00.000Z",
+  updatedAt: "2026-12-16T04:00:00.000Z",
   _id: "post-1",
   authorUid: "user-1",
   mediaUrl: "https://res.cloudinary.com/test/image.png",
@@ -120,5 +122,29 @@ describe("Cloudinary TTL Contract", () => {
       .rejects.toThrow();
 
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Homework 1 - Post Response Contract", () => {
+  it("preserves server-generated post timestamps", async () => {
+    const { input, fetcher } = setup();
+
+    const createdPost = {
+      ...post,
+      createdAt: "2026-12-16T04:00:00.000Z",
+      updatedAt: "2026-12-16T04:00:00.000Z"
+    };
+
+    fetcher
+      .mockResolvedValueOnce(Response.json(signed))
+      .mockResolvedValueOnce(
+        new Response(null, { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        Response.json(createdPost, { status: 201 })
+      );
+
+    await expect(publishPost(input, fetcher))
+      .resolves.toEqual(createdPost);
   });
 });

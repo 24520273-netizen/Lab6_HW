@@ -1,7 +1,8 @@
 ﻿import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 import type { AuthPort, ClientUser } from "./auth";
-import { publishPost } from "./upload";
+import { publishPost, feedSchema } from "./upload";
+import { EvidencePostCard } from "./components/EvidencePostCard";
 import type { PostRecord } from "./upload";
 
 interface AppProps {
@@ -18,6 +19,8 @@ export function App({ auth, mockMode }: AppProps) {
   const [file, setFile] = useState<File>();
   const [caption, setCaption] = useState("");
   const [posts, setPosts] = useState<PostRecord[]>([]);
+  const [feedLoading, setFeedLoading] = useState(true);
+  const [feedError, setFeedError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -41,7 +44,7 @@ export function App({ auth, mockMode }: AppProps) {
           throw new Error("Unable to load feed");
         }
 
-        const data: PostRecord[] = await response.json();
+        const data = feedSchema.parse(await response.json());
 
         if (!controller.signal.aborted) {
           setPosts(previous => {
@@ -58,7 +61,11 @@ export function App({ auth, mockMode }: AppProps) {
         }
       } catch {
         if (!controller.signal.aborted) {
-          setError("Unable to load feed.");
+          setFeedError("Unable to load feed.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setFeedLoading(false);
         }
       }
     }
@@ -141,8 +148,8 @@ export function App({ auth, mockMode }: AppProps) {
   return (
     <main className="container">
       <header>
-        <h1>Lab 6 - Exercise 1</h1>
-        <p>Direct Media Upload with Presigned Storage</p>
+        <h1>#JusticeForHimassTanVuu</h1>
+        <p>Social Evidence Platform</p>
       </header>
 
       <section>
@@ -238,23 +245,25 @@ export function App({ auth, mockMode }: AppProps) {
         {error && <p role="alert">{error}</p>}
       </section>
 
-      <section>
-        <h2>Feed</h2>
+      <section aria-label="Social Evidence Feed">
+        <h2>Social Evidence Feed</h2>
 
-        {posts.length === 0 && <p>No posts yet.</p>}
-
-        {posts.map(post => (
-          <article key={post._id}>
-            <img
-              src={post.mediaUrl}
-              alt={post.caption || "Uploaded media"}
-              loading="lazy"
-            />
-
-            <p>{post.caption}</p>
-            <small>Author: {post.authorUid}</small>
-          </article>
-        ))}
+        {feedLoading ? (
+          <p role="status">Loading evidence...</p>
+        ) : feedError ? (
+          <p role="alert">{feedError}</p>
+        ) : posts.length === 0 ? (
+          <p role="status">No posts yet.</p>
+        ) : (
+          <div className="evidence-feed">
+            {posts.map(post => (
+              <EvidencePostCard
+                key={post._id}
+                post={post}
+              />
+            ))}
+          </div>
+        )}
       </section>
     </main>
   );
