@@ -78,3 +78,21 @@ Prevention:
 - Inspect async helper return types.
 - Apply Supertest assertions before resolving the Promise.
 - Distinguish test implementation errors from expected RED failures.
+
+## A09 - Dependency Security Audit
+
+- Initial production audit: 22 vulnerabilities.
+- Firebase upgraded to 13.5.1.
+- Firebase Admin upgraded to 14.7.0.
+- Zod upgraded to 4.6.7 with record schema migration.
+- Mongoose upgraded to 8.24.15.
+- Vitest upgraded to 5.1.2.
+- Final full audit: 2 critical vulnerabilities.
+- Final production audit: 2 critical vulnerabilities.
+- Remaining dependency chain: Mongoose 8.24.15 -> MongoDB 6.20.0.
+- npm audit recommends Mongoose 9.13.6.
+- Mongoose 9 is not adopted because Homework 1 requires Mongoose 8.
+- No forced dependency overrides or npm audit fix --force were used.
+- Risk mitigation: restrict testing to the local development environment.
+- Production deployment is not approved while critical vulnerabilities remain.
+- Status: Partially remediated; remaining risk documented.

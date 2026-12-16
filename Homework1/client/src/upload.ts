@@ -20,7 +20,7 @@ const cloudinaryUploadSchema = z.object({
   uploadId: z.string().min(1),
   uploadMethod: z.literal("POST"),
   uploadUrl: z.string().url(),
-  fields: z.record(z.string()),
+  fields: z.record(z.string(), z.string()),
   signatureExpiresIn: z.literal(3600),
   ticketExpiresIn: z.literal(300)
 });
