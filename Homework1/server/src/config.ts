@@ -12,7 +12,12 @@ const common = z.object({
   MONGODB_URI: z.string()
     .regex(/^mongodb(\+srv)?:\/\//),
 
-  FIREBASE_PROJECT_ID: z.string().min(1)
+  FIREBASE_PROJECT_ID: z.string().min(1),
+
+  PUSHER_APP_ID: z.string().trim().optional(),
+  PUSHER_KEY: z.string().trim().optional(),
+  PUSHER_SECRET: z.string().trim().optional(),
+  PUSHER_CLUSTER: z.string().trim().optional()
 });
 
 const envSchema = z.discriminatedUnion("STORAGE_MODE", [

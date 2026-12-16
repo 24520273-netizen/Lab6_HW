@@ -82,8 +82,17 @@ async function setup() {
       });
     });
 
+  let realtimeHandler: ((data: unknown) => void) | undefined;
+
   const { unmount } = render(
-    <App auth={createMockAuth()} mockMode={true} />
+    <App
+      auth={createMockAuth()}
+      mockMode={true}
+      subscribeToPosts={callback => {
+        realtimeHandler = callback;
+        return () => {};
+      }}
+    />
   );
 
   const feed = screen.getByRole("region", {
@@ -131,6 +140,7 @@ async function setup() {
   return {
     feed,
     unmount,
+    emit: (data: unknown) => realtimeHandler?.(data),
     createObjectURL,
     revokeObjectURL,
     resolve: () => resolvePost?.(confirmedPost),
@@ -256,5 +266,47 @@ describe("Optimistic Preview Cleanup", () => {
 
     expect(result.revokeObjectURL)
       .toHaveBeenCalledWith("blob:optimistic-preview");
+  });
+});
+
+describe("Optimistic UI and Realtime Reconciliation", () => {
+  it("deduplicates when realtime arrives before API confirmation", async () => {
+    const result = await setup();
+
+    expect(
+      within(result.feed).getByText("Publishing...")
+    ).toBeTruthy();
+
+    act(() => {
+      result.emit(confirmedPost);
+    });
+
+    await act(async () => {
+      result.resolve();
+    });
+
+    expect(
+      within(result.feed).queryByText("Publishing...")
+    ).toBeNull();
+
+    expect(
+      within(result.feed).getAllByText("New evidence")
+    ).toHaveLength(1);
+
+    expect(
+      within(result.feed).getAllByRole("article")
+    ).toHaveLength(2);
+
+    expect(
+      within(result.feed).getByText("Existing evidence")
+    ).toBeTruthy();
+
+    act(() => {
+      result.emit(confirmedPost);
+    });
+
+    expect(
+      within(result.feed).getAllByRole("article")
+    ).toHaveLength(2);
   });
 });

@@ -62,3 +62,19 @@ Prevention:
 - Account for JSDOM limitations when testing file inputs.
 - Use Playwright to verify native browser form submission.
 - Do not commit when any required test fails.
+
+## A08 - Realtime Backend Test Promise Error
+
+- Phase: Pusher realtime RED verification.
+- Observation: result.publish(...).expect is not a function.
+- Cause: AI-generated test called a Supertest method on an async Promise.
+- Initial result: 7 failed tests, including 3 invalid backend test failures.
+- Correction: Pass expectedStatus into the async publish helper.
+- Corrected RED result: 6 failed, 1 passed.
+- Final GREEN and regression result: 91/91 Vitest tests passed.
+- Status: Fixed.
+
+Prevention:
+- Inspect async helper return types.
+- Apply Supertest assertions before resolving the Promise.
+- Distinguish test implementation errors from expected RED failures.

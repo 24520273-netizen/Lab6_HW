@@ -1,17 +1,38 @@
 ﻿import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { AuthPort, ClientUser } from "./auth";
-import { publishPost, feedSchema } from "./upload";
+import { publishPost, feedSchema, postSchema } from "./upload";
 import { EvidencePostCard } from "./components/EvidencePostCard";
 import { IncidentStoriesCarousel } from "./components/IncidentStoriesCarousel";
 import type { PostRecord } from "./upload";
 
+function mergePosts(
+  current: PostRecord[],
+  incoming: PostRecord[]
+): PostRecord[] {
+  const merged = new Map<string, PostRecord>();
+
+  for (const post of current) {
+    merged.set(post._id, post);
+  }
+
+  for (const post of incoming) {
+    merged.set(post._id, post);
+  }
+
+  return Array.from(merged.values()).sort((a, b) =>
+    Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
+    b._id.localeCompare(a._id)
+  );
+}
+
 interface AppProps {
   auth: AuthPort | null;
   mockMode: boolean;
+  subscribeToPosts?: (handler: (data: unknown) => void) => (() => void);
 }
 
-export function App({ auth, mockMode }: AppProps) {
+export function App({ auth, mockMode, subscribeToPosts }: AppProps) {
   const id = useId();
 
   const [user, setUser] = useState<ClientUser | null>(null);
@@ -39,6 +60,18 @@ export function App({ auth, mockMode }: AppProps) {
   useEffect(() => {
     const controller = new AbortController();
 
+    const unsubscribe = subscribeToPosts?.(data => {
+      if (controller.signal.aborted) return;
+
+      const result = postSchema.safeParse(data);
+
+      if (result.success) {
+        setPosts(previous =>
+          mergePosts(previous, [result.data])
+        );
+      }
+    });
+
     async function loadPosts() {
       try {
         const response = await fetch("/api/v2/posts", {
@@ -52,17 +85,9 @@ export function App({ auth, mockMode }: AppProps) {
         const data = feedSchema.parse(await response.json());
 
         if (!controller.signal.aborted) {
-          setPosts(previous => {
-            const merged = new Map(
-              data.map(post => [post._id, post])
-            );
-
-            previous.forEach(post => {
-              merged.set(post._id, post);
-            });
-
-            return Array.from(merged.values());
-          });
+          setPosts(previous =>
+            mergePosts(data, previous)
+          );
         }
       } catch {
         if (!controller.signal.aborted) {
@@ -77,8 +102,11 @@ export function App({ auth, mockMode }: AppProps) {
 
     void loadPosts();
 
-    return () => controller.abort();
-  }, []);
+    return () => {
+      controller.abort();
+      unsubscribe?.();
+    };
+  }, [subscribeToPosts]);
 
   useEffect(() => {
     return () => {
@@ -155,10 +183,7 @@ export function App({ auth, mockMode }: AppProps) {
         onProgress: setUploadProgress
       });
 
-      setPosts(previous => [
-        post,
-        ...previous.filter(item => item._id !== post._id)
-      ]);
+      setPosts(previous => mergePosts(previous, [post]));
 
       setCaption("");
       setFile(undefined);

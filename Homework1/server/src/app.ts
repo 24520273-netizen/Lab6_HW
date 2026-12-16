@@ -21,10 +21,12 @@ import type {
 } from "./media.js";
 
 import type { CloudinaryPort } from "./cloudinary.js";
+import type { PostRecord } from "./media.js";
 
 type RuntimeDependencies = Omit<AppDependencies, "storage"> & {
   storage?: AppDependencies["storage"];
   cloudinary?: CloudinaryPort;
+  publishPostCreated?: (post: PostRecord) => Promise<void>;
 };
 
 class HttpError extends Error {
@@ -108,6 +110,14 @@ async function authenticate(
 
 export function createApp(deps: RuntimeDependencies) {
   const app = express();
+
+  async function broadcastPost(post: PostRecord) {
+    try {
+      await deps.publishPostCreated?.(post);
+    } catch {
+      console.error("Realtime post delivery failed");
+    }
+  }
 
   app.disable("x-powered-by");
 
@@ -244,6 +254,7 @@ export function createApp(deps: RuntimeDependencies) {
         caption: input.caption
       });
 
+      await broadcastPost(post);
       res.status(201).json(post);
       return;
     }
@@ -321,6 +332,7 @@ export function createApp(deps: RuntimeDependencies) {
       caption: input.caption
     });
 
+    await broadcastPost(post);
     res.status(201).json(post);
   });
 

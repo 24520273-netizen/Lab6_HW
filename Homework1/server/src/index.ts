@@ -4,6 +4,7 @@
 } from "@aws-sdk/client-s3";
 
 import { createApp } from "./app.js";
+import { createPusherPublisher } from "./realtime.js";
 import { loadConfig } from "./config.js";
 import { createTokenVerifier } from "./auth.js";
 import { createS3Storage } from "./storage.js";
@@ -26,7 +27,10 @@ async function main() {
       config.FIREBASE_PROJECT_ID
     );
 
+    const publishPostCreated = createPusherPublisher(config);
+
     const common = {
+      ...(publishPostCreated ? { publishPostCreated } : {}),
       verifyToken,
       posts: createMongoPostStore(),
       tickets: createMongoTicketStore()
