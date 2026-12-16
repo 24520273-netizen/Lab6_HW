@@ -19,7 +19,7 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
     }
   });
 
-  await page.route("**/api/media/sign", async route => {
+  await page.route("**/api/v2/media/sign", async route => {
     calls.push("sign");
 
     expect(route.request().method()).toBe("POST");
@@ -54,7 +54,7 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
     await route.fulfill({ status: 200 });
   });
 
-  await page.route("**/api/posts", async route => {
+  await page.route("**/api/v2/posts", async route => {
     if (route.request().method() === "GET") {
       await route.fulfill({ json: [] });
       return;

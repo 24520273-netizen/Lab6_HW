@@ -119,7 +119,7 @@ export function createApp(deps: RuntimeDependencies) {
   });
 
   // Request a signed upload URL.
-  app.post("/api/media/sign", async (req, res) => {
+  app.post("/api/v2/media/sign", async (req, res) => {
     const authorUid = await authenticate(req, deps);
     const { contentType, size } = signSchema.parse(req.body);
 
@@ -206,7 +206,7 @@ export function createApp(deps: RuntimeDependencies) {
   });
 
   // Verify uploaded media and create a post.
-  app.post("/api/posts", async (req, res) => {
+  app.post("/api/v2/posts", async (req, res) => {
     const authorUid = await authenticate(req, deps);
     if (deps.cloudinary) {
       const input = z.object({
@@ -322,7 +322,7 @@ export function createApp(deps: RuntimeDependencies) {
   });
 
   // Return feed metadata.
-  app.get("/api/posts", async (_req, res) => {
+  app.get("/api/v2/posts", async (_req, res) => {
     const posts = await deps.posts.list();
     res.json(posts);
   });

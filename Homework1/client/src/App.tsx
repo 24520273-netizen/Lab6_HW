@@ -33,7 +33,7 @@ export function App({ auth, mockMode }: AppProps) {
 
     async function loadPosts() {
       try {
-        const response = await fetch("/api/posts", {
+        const response = await fetch("/api/v2/posts", {
           signal: controller.signal
         });
 

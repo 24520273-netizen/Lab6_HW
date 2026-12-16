@@ -70,7 +70,7 @@ function setup() {
 
   async function sign() {
     return request(app)
-      .post("/api/media/sign")
+      .post("/api/v2/media/sign")
       .set("Authorization", "Bearer user-1")
       .send({
         contentType: "image/png",
@@ -98,7 +98,7 @@ describe("Cloudinary Media API", () => {
     const { app, cloudinary } = setup();
 
     await request(app)
-      .post("/api/media/sign")
+      .post("/api/v2/media/sign")
       .send({
         contentType: "image/png",
         size: 1024
@@ -113,7 +113,7 @@ describe("Cloudinary Media API", () => {
     const signed = await sign();
 
     const response = await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer user-1")
       .send({
         uploadId: signed.body.uploadId,
@@ -133,7 +133,7 @@ describe("Cloudinary Media API", () => {
     const signed = await sign();
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer user-2")
       .send({
         uploadId: signed.body.uploadId,
@@ -154,12 +154,37 @@ describe("Cloudinary Media API", () => {
     });
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer user-1")
       .send({
         uploadId: signed.body.uploadId,
         caption: "Invalid image"
       })
       .expect(422);
+  });
+});
+
+describe("Homework 1 - API v2 contracts", () => {
+  it("returns the feed from the versioned endpoint", async () => {
+    const { app } = setup();
+
+    const response = await request(app)
+      .get("/api/v2/posts")
+      .expect(200);
+
+    expect(response.body).toEqual([]);
+  });
+
+  it("rejects unauthenticated post creation", async () => {
+    const { app, cloudinary } = setup();
+
+    await request(app)
+      .post("/api/v2/posts")
+      .send({
+        caption: "Unauthorized post"
+      })
+      .expect(401);
+
+    expect(cloudinary.verify).not.toHaveBeenCalled();
   });
 });

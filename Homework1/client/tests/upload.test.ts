@@ -59,7 +59,7 @@ describe("Exercise 1 - Direct Upload Client", () => {
 
     const [signUrl, signOptions] = fetcher.mock.calls[0];
 
-    expect(signUrl).toBe("/api/media/sign");
+    expect(signUrl).toBe("/api/v2/media/sign");
     expect(signOptions?.method).toBe("POST");
 
     expect(new Headers(signOptions?.headers).get("Authorization"))
@@ -84,7 +84,7 @@ describe("Exercise 1 - Direct Upload Client", () => {
 
     const [postUrl, postOptions] = fetcher.mock.calls[2];
 
-    expect(postUrl).toBe("/api/posts");
+    expect(postUrl).toBe("/api/v2/posts");
     expect(postOptions?.method).toBe("POST");
 
     expect(new Headers(postOptions?.headers).get("Authorization"))

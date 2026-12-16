@@ -95,7 +95,7 @@ const metadata = {
 
 async function sign(app: ReturnType<typeof createApp>) {
   return request(app)
-    .post("/api/media/sign")
+    .post("/api/v2/media/sign")
     .set("Authorization", "Bearer valid-token")
     .send(metadata)
     .expect(200);
@@ -106,7 +106,7 @@ describe("Exercise 1 - Signing API", () => {
     const { app, deps } = setup();
 
     await request(app)
-      .post("/api/media/sign")
+      .post("/api/v2/media/sign")
       .send(metadata)
       .expect(401);
 
@@ -117,7 +117,7 @@ describe("Exercise 1 - Signing API", () => {
     const { app } = setup();
 
     await request(app)
-      .post("/api/media/sign")
+      .post("/api/v2/media/sign")
       .set("Authorization", "Bearer invalid")
       .send(metadata)
       .expect(401);
@@ -131,7 +131,7 @@ describe("Exercise 1 - Signing API", () => {
     const { app, deps } = setup();
 
     const response = await request(app)
-      .post("/api/media/sign")
+      .post("/api/v2/media/sign")
       .set("Authorization", "Bearer valid-token")
       .send({ contentType, size: 1024 })
       .expect(200);
@@ -165,7 +165,7 @@ describe("Exercise 1 - Signing API", () => {
     const { app, deps } = setup();
 
     await request(app)
-      .post("/api/media/sign")
+      .post("/api/v2/media/sign")
       .set("Authorization", "Bearer valid-token")
       .send(input)
       .expect(400);
@@ -198,7 +198,7 @@ describe("Exercise 1 - Signing API", () => {
     );
 
     const response = await request(app)
-      .post("/api/media/sign")
+      .post("/api/v2/media/sign")
       .set("Authorization", "Bearer valid-token")
       .send(metadata)
       .expect(500);
@@ -214,7 +214,7 @@ describe("Exercise 1 - Post Upload Verification", () => {
     const signed = await sign(app);
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer valid-token")
       .send({
         uploadId: signed.body.uploadId,
@@ -248,7 +248,7 @@ describe("Exercise 1 - Post Upload Verification", () => {
     const signed = await sign(app);
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer other-token")
       .send({
         uploadId: signed.body.uploadId,
@@ -265,7 +265,7 @@ describe("Exercise 1 - Post Upload Verification", () => {
     const signed = await sign(app);
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer valid-token")
       .send({
         uploadId: signed.body.uploadId,
@@ -281,7 +281,7 @@ describe("Exercise 1 - Post Upload Verification", () => {
     const { app, deps } = setup();
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer valid-token")
       .send({
         caption: 123,
@@ -301,7 +301,7 @@ describe("Exercise 1 - Post Upload Verification", () => {
     );
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer valid-token")
       .send({
         uploadId: signed.body.uploadId,
@@ -325,7 +325,7 @@ describe("Exercise 1 - Post Upload Verification", () => {
     });
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer valid-token")
       .send({
         uploadId: signed.body.uploadId,
@@ -349,7 +349,7 @@ describe("Exercise 1 - Post Upload Verification", () => {
     });
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer valid-token")
       .send({
         uploadId: signed.body.uploadId,
@@ -372,13 +372,13 @@ describe("Exercise 1 - Post Upload Verification", () => {
     };
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer valid-token")
       .send(body)
       .expect(201);
 
     await request(app)
-      .post("/api/posts")
+      .post("/api/v2/posts")
       .set("Authorization", "Bearer valid-token")
       .send(body)
       .expect(403);

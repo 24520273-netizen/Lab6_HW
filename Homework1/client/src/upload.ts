@@ -69,7 +69,7 @@ export async function publishPost(
   };
 
   // Step 1: Request signed upload URL.
-  const signResponse = await fetcher("/api/media/sign", {
+  const signResponse = await fetcher("/api/v2/media/sign", {
     method: "POST",
     headers: apiHeaders,
     body: JSON.stringify({
@@ -115,7 +115,7 @@ export async function publishPost(
       throw new Error("Cloudinary upload failed");
     }
 
-    const postResponse = await fetcher("/api/posts", {
+    const postResponse = await fetcher("/api/v2/posts", {
       method: "POST",
       headers: apiHeaders,
       body: JSON.stringify({
@@ -159,7 +159,7 @@ export async function publishPost(
   }
 
   // Step 3: Submit metadata for verification and persistence.
-  const postResponse = await fetcher("/api/posts", {
+  const postResponse = await fetcher("/api/v2/posts", {
     method: "POST",
     headers: apiHeaders,
     body: JSON.stringify({
