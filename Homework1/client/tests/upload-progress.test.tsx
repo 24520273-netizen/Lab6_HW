@@ -26,6 +26,14 @@ it("displays upload progress and removes it after publication", async () => {
     vi.fn().mockResolvedValue(Response.json([]))
   );
 
+  vi.stubGlobal(
+    "URL",
+    Object.assign(class extends URL {}, {
+      createObjectURL: vi.fn(() => "blob:progress-preview"),
+      revokeObjectURL: vi.fn()
+    })
+  );
+
   const post = {
     _id: "progress-post",
     authorUid: "mock-user",

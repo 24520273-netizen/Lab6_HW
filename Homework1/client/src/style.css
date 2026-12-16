@@ -233,3 +233,18 @@ small {
   font-size: 0.9rem;
   font-weight: 600;
 }
+
+/* Optimistic Post */
+
+.evidence-pending {
+  border: 2px dashed #64748b;
+  background: #f8fafc;
+}
+
+.pending-label {
+  color: #92400e;
+  background: #fef3c7;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+}

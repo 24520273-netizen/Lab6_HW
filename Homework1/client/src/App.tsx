@@ -1,4 +1,4 @@
-﻿import { useEffect, useId, useState } from "react";
+﻿import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { AuthPort, ClientUser } from "./auth";
 import { publishPost, feedSchema } from "./upload";
@@ -20,6 +20,9 @@ export function App({ auth, mockMode }: AppProps) {
   const [file, setFile] = useState<File>();
   const [caption, setCaption] = useState("");
   const [posts, setPosts] = useState<PostRecord[]>([]);
+  const [pendingPost, setPendingPost] = useState<PostRecord | null>(null);
+  const pendingSequence = useRef(0);
+  const pendingPreview = useRef<string | null>(null);
   const [feedLoading, setFeedLoading] = useState(true);
   const [feedError, setFeedError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -77,6 +80,15 @@ export function App({ auth, mockMode }: AppProps) {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (pendingPreview.current) {
+        URL.revokeObjectURL(pendingPreview.current);
+        pendingPreview.current = null;
+      }
+    };
+  }, []);
+
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -106,7 +118,7 @@ export function App({ auth, mockMode }: AppProps) {
   async function handlePublish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!auth || !user || !file || busy) {
+    if (!auth || !user || !file || busy || pendingPreview.current) {
       return;
     }
 
@@ -117,7 +129,23 @@ export function App({ auth, mockMode }: AppProps) {
     setStatus("Uploading media...");
     setBusy(true);
 
+    let previewUrl: string | undefined;
+
     try {
+      previewUrl = URL.createObjectURL(file);
+      pendingPreview.current = previewUrl;
+
+      const now = new Date().toISOString();
+
+      setPendingPost({
+        _id: `pending-${id}-${++pendingSequence.current}`,
+        authorUid: user.uid,
+        mediaUrl: previewUrl,
+        caption: caption.trim(),
+        createdAt: now,
+        updatedAt: now
+      });
+
       const token = await auth.getToken();
 
       const post = await publishPost({
@@ -145,6 +173,13 @@ export function App({ auth, mockMode }: AppProps) {
 
       setStatus("");
     } finally {
+      setPendingPost(null);
+
+      if (previewUrl && pendingPreview.current === previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        pendingPreview.current = null;
+      }
+
       setBusy(false);
     }
   }
@@ -278,22 +313,35 @@ export function App({ auth, mockMode }: AppProps) {
       <section aria-label="Social Evidence Feed">
         <h2>Social Evidence Feed</h2>
 
-        {feedLoading ? (
+        {feedLoading && (
           <p role="status">Loading evidence...</p>
-        ) : feedError ? (
-          <p role="alert">{feedError}</p>
-        ) : posts.length === 0 ? (
-          <p role="status">No posts yet.</p>
-        ) : (
-          <div className="evidence-feed">
-            {posts.map(post => (
-              <EvidencePostCard
-                key={post._id}
-                post={post}
-              />
-            ))}
-          </div>
         )}
+
+        {feedError && (
+          <p role="alert">{feedError}</p>
+        )}
+
+        {!feedLoading && !feedError &&
+          posts.length === 0 && !pendingPost && (
+            <p role="status">No posts yet.</p>
+          )}
+
+        <div className="evidence-feed">
+          {pendingPost && (
+            <EvidencePostCard
+              key={pendingPost._id}
+              post={pendingPost}
+              pending
+            />
+          )}
+
+          {posts.map(post => (
+            <EvidencePostCard
+              key={post._id}
+              post={post}
+            />
+          ))}
+        </div>
       </section>
     </main>
   );
