@@ -1,106 +1,138 @@
-﻿# Exercise 1 - Acceptance Contracts
+﻿# Homework 1 - Acceptance Contract
 
-## Exercise 1.1 - Direct Storage Architecture
+## Project
 
-- C01: Use AWS S3 Presigned PUT.
-- C02: Authenticated client requests a signed upload URL.
-- C03: Client sends MIME type and file size as JSON.
-- C04: Client uploads binary directly to S3.
-- C05: Client submits post metadata as JSON after upload.
-- C06: MongoDB stores metadata only, never media binary.
-- C07: Verified media is delivered through a CDN URL.
-- C08: No GridFS or dead Heroku endpoints.
-- C09: README explains why legacy GridFS is replaced.
+#JusticeForHimassTanVuu Media Social Platform
 
-## Exercise 1.2 - Express API and Security
+Full-Stack React 19 + TypeScript Strict Newsfeed,
+Stories and Signed Direct Media Upload.
 
-- C10: Use Express 5 and Mongoose 8.
-- C11: Use async/await instead of Mongoose callbacks.
-- C12: No deprecated Mongoose connection options.
-- C13: Centralized error-handling middleware.
-- C14: Express handles rejected async route promises.
-- C15: Reject unauthenticated signing requests.
-- C16: Allow JPEG, PNG and WebP only.
-- C17: Reject invalid or missing file metadata.
-- C18: Maximum file size is 5242880 bytes (5 MiB).
-- C19: Signed URL expires within 300 seconds.
-- C20: Content-Type is included in signed headers.
-- C21: Verify actual object size and type after upload.
-- C22: Reject mismatched image magic bytes.
-- C23: Validate post metadata before database persistence.
-- C24: Derive authorUid from verified authentication.
-- C25: Post schema contains authorUid, mediaUrl and caption.
-- C26: Enable timestamps and suitable compound indexes.
-- C27: Reject arbitrary or unverified media URLs.
-- C28: Storage credentials remain on the backend.
-- C29: Ignore real environment files.
-- C30: Provide safe environment templates.
-- C31: Prevent another user from finalizing an upload.
-- C32: Prevent unverified objects from being published.
-- C33: Prevent replacement of verified published content.
+## A. Architecture
 
-## Storage Security Policy
+- A01: React 19 initialized using createRoot.
+- A02: TypeScript strict mode.
+- A03: Express 5 and Mongoose 8.
+- A04: Async/await and centralized error handling.
+- A05: Zod runtime validation for inputs, API responses and realtime events.
+- A06: MongoDB stores metadata only.
+- A07: No GridFS, legacy Heroku endpoints or prohibited APIs.
 
-Use a private staging location with unique upload keys.
-Bind upload authorization to the authenticated user.
-Validate declared MIME type and size before signing.
-Enforce actual size and inspect magic bytes after upload.
-Only inspect objects after checking their actual size.
+## B. Authentication
 
-Use object versioning and verify a specific version.
-Publish that verified version to a separate delivery key.
-Client presigned URLs cannot overwrite delivery objects.
-Derive or verify the canonical CDN URL on the server.
+- B01: Firebase v10+ modular client SDK.
+- B02: Verify Firebase Bearer ID tokens on every mutation.
+- B03: Missing or invalid tokens return HTTP 401.
+- B04: Derive authorUid from verified authentication.
+- B05: Mock authentication must never enable production access.
+- B06: Credentials remain in appropriate environment variables.
 
-Presigned PUT metadata validation alone does not prove
-that uploaded binary content is safe or correctly sized.
+## C. Signed Direct Media Upload
 
-## API Contracts
+- C01: POST /api/v2/media/sign.
+- C02: Signing requires authenticated requests.
+- C03: Validate declared MIME type and file size.
+- C04: Accept JPEG, PNG and WebP only.
+- C05: Maximum file size is 5242880 bytes.
+- C06: Generate signed Cloudinary upload parameters on the backend.
+- C07: Upload binary directly from browser to Cloudinary.
+- C08: Use native browser FormData.
+- C09: Do not manually specify multipart boundaries.
+- C10: Display actual network upload progress.
+- C11: Cloudinary API secret remains on the backend.
+- C12: Bind upload tickets to authenticated owners.
+- C13: Reject expired or unauthorized upload tickets.
+- C14: Verify actual uploaded media metadata before publication.
+- C15: Inspect image magic bytes before publication.
+- C16: Reject arbitrary or unverified media URLs.
+- C17: Prevent replacement of verified published content.
+- C18: Handle upload and publication failures.
 
-POST /api/media/sign
-- Requires authentication.
-- Input: contentType, size.
-- Output: uploadId, uploadUrl, requiredHeaders,
-  mediaUrl and expiresIn.
+## D. Cloudinary Expiration Policy
 
-PUT signed upload URL
-- Binary body goes directly to S3.
-- Signed Content-Type must match.
+Cloudinary upload signatures are valid for 3600 seconds
+from their signed timestamp.
 
-POST /api/posts
-- Requires authentication.
-- Input: uploadId, mediaUrl, caption.
-- Verify ownership and uploaded object before persistence.
-- Return created post metadata.
+The application retains a separate 300-second upload ticket
+to authorize post finalization.
 
-GET /api/posts
-- Return feed ordered by createdAt descending.
+An expired application ticket prevents post creation.
+It does not independently revoke the Cloudinary signature.
 
-## Verification
+Expose and document these lifetimes separately.
+Do not claim a custom Cloudinary signature expiration
+unless verified against the actual provider behavior.
 
-- V01: TypeScript strict typecheck passes.
-- V02: ESLint passes.
-- V03: Vitest unit and API tests pass.
-- V04: Production build passes.
-- V05: Playwright E2E tests pass.
-- V06: No deprecated dependencies.
-- V07: No secrets committed.
-- V08: Exercise 0 remains unchanged.
-- V09: Git working tree is clean.
+Reference:
+https://cloudinary.com/documentation/authentication_signatures
 
-## Integration Policy
+## E. Posts API
 
-Use mocked storage, authentication and database adapters
-when real services are unavailable.
+- E01: POST /api/v2/posts.
+- E02: GET /api/v2/posts.
+- E03: Validate post metadata before persistence.
+- E04: Post contains authorUid, mediaUrl and caption.
+- E05: Enable Mongoose timestamps.
+- E06: Index createdAt in descending order.
+- E07: Return posts ordered by createdAt descending.
+- E08: Preserve stable database _id values.
+- E09: Synchronize API paths across server, client and tests.
 
-Test actual SDK signing locally where possible.
-Mock PASS does not establish live integration PASS.
+## F. Social Evidence Feed
 
-Live authentication must verify Firebase ID tokens.
-Mock authentication must never enable production access.
+- F01: Interactive Social Evidence Feed.
+- F02: Incident Stories Carousel.
+- F03: EvidencePostCard displays author, timestamp, image and caption.
+- F04: EvidencePostCard provides a Verify Evidence button.
+- F05: Use semantic buttons.
+- F06: Use aria-pressed for toggle controls.
+- F07: Provide accessible labels where appropriate.
+- F08: Use stable _id keys instead of array indexes.
+- F09: Support keyboard interaction.
+- F10: Display appropriate loading, empty and error states.
+- F11: Follow WCAG 2.2 AA requirements.
 
-## Scope
+## G. Optimistic UI
 
-Exercise 1.1 and 1.2 only.
-No Sprint, Homework, Mini Project or other exercise.
-No optional avatar proxy upload or Multer dependency.
+- G01: Apply optimistic updates before server confirmation.
+- G02: Reconcile successful optimistic updates with server results.
+- G03: Roll back or clearly mark failed optimistic updates.
+- G04: Prevent duplicate posts during reconciliation.
+- G05: Preserve unrelated feed items when updating state.
+
+## H. Pusher Realtime
+
+- H01: Backend publishes post deltas after successful persistence.
+- H02: Frontend subscribes to Pusher events.
+- H03: Validate incoming events with Zod.
+- H04: Merge realtime data using stable _id values.
+- H05: Deduplicate events and existing posts.
+- H06: Do not refetch the entire feed for each event.
+- H07: Clean up subscriptions on unmount.
+- H08: Keep Pusher server credentials on the backend.
+- H09: Realtime delivery failures must not create duplicate posts.
+
+## I. Verification
+
+- I01: TypeScript strict typecheck passes.
+- I02: ESLint passes.
+- I03: Vitest unit tests pass.
+- I04: Vitest integration tests pass.
+- I05: Playwright E2E passes.
+- I06: Production build passes.
+- I07: Lighthouse Accessibility score >= 95.
+- I08: Zero browser console warnings and errors.
+- I09: Live Firebase authentication verified.
+- I10: Live Cloudinary upload verified.
+- I11: Live MongoDB persistence verified.
+- I12: Live Pusher synchronization verified.
+- I13: Mocked and live verification results are distinguished.
+- I14: Dependency vulnerabilities reviewed and documented.
+- I15: No real secrets committed.
+- I16: Git working tree clean.
+- I17: Verification evidence collected and documented.
+
+## Scope Restrictions
+
+Homework 1 only.
+No Bonus Homework or Mini Project.
+No modifications to other homework or reference repositories.
