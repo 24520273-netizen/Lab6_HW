@@ -10,7 +10,8 @@ const signed = {
     timestamp: "1234567890",
     signature: "test-signature"
   },
-  expiresIn: 300
+  signatureExpiresIn: 3600,
+  ticketExpiresIn: 300
 };
 
 const post = {
@@ -92,6 +93,27 @@ describe("Cloudinary Direct Upload Client", () => {
     fetcher.mockResolvedValueOnce(Response.json({
       ...signed,
       uploadUrl: "https://untrusted.example.test/upload"
+    }));
+
+    await expect(publishPost(input, fetcher))
+      .rejects.toThrow();
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Cloudinary TTL Contract", () => {
+  it.each([
+    { signatureExpiresIn: 300 },
+    { signatureExpiresIn: 7200 },
+    { ticketExpiresIn: 3600 },
+    { ticketExpiresIn: 0 }
+  ])("rejects invalid TTL: %j", async invalidTTL => {
+    const { input, fetcher } = setup();
+
+    fetcher.mockResolvedValueOnce(Response.json({
+      ...signed,
+      ...invalidTTL
     }));
 
     await expect(publishPost(input, fetcher))

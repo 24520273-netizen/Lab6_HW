@@ -1,5 +1,7 @@
 ﻿export const MAX_FILE_SIZE = 5 * 1024 * 1024;
 export const SIGNED_URL_TTL = 300;
+export const CLOUDINARY_SIGNATURE_TTL = 3600;
+export const UPLOAD_TICKET_TTL = 300;
 
 export type ImageType =
   | "image/jpeg"

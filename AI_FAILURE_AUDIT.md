@@ -30,3 +30,18 @@ Record actual AI-assisted development failures when observed.
 Include reproduction steps, impact, correction and verification.
 Do not invent failures or claim unexecuted tests passed.
 Do not run npm audit fix --force without reviewing compatibility.
+
+## A06 - AI-Assisted TTL Import Failure
+
+- Phase: Cloudinary TTL GREEN implementation.
+- Cause: AI-provided multiline replacement failed to update imports in app.ts.
+- Impact: 3 TypeScript TS2304 errors and 7 failed API tests.
+- Before correction: 52/59 tests passed.
+- Correction: Use a whitespace-tolerant regex to update imports.
+- After correction: 59/59 Vitest tests passed.
+- Status: Fixed in Vitest verification.
+
+Prevention:
+- Use newline-independent replacement patterns.
+- Verify modified imports.
+- Run TypeScript typecheck before runtime tests.

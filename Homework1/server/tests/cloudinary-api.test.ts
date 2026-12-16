@@ -29,7 +29,12 @@ function setup() {
   const app = createApp({
     cloudinary,
 
-    verifyToken: async token => token,
+    verifyToken: async token => {
+      if (token === "invalid-token") {
+        throw new Error("Invalid token");
+      }
+      return token;
+    },
 
     cdnBaseUrl: "https://res.cloudinary.com/test",
 
@@ -88,7 +93,8 @@ describe("Cloudinary Media API", () => {
     const response = await sign();
 
     expect(response.body.uploadMethod).toBe("POST");
-    expect(response.body.expiresIn).toBe(300);
+    expect(response.body.signatureExpiresIn).toBe(3600);
+    expect(response.body.ticketExpiresIn).toBe(300);
     expect(response.body.fields.signature).toBeTruthy();
     expect(response.body.uploadId).toBeTruthy();
     expect(response.body.mediaUrl).toBeUndefined();
@@ -186,5 +192,99 @@ describe("Homework 1 - API v2 contracts", () => {
       .expect(401);
 
     expect(cloudinary.verify).not.toHaveBeenCalled();
+  });
+});
+
+describe("Homework 1 - Cloudinary Security", () => {
+  it("rejects invalid tokens when signing", async () => {
+    const { app, cloudinary } = setup();
+
+    await request(app)
+      .post("/api/v2/media/sign")
+      .set("Authorization", "Bearer invalid-token")
+      .send({
+        contentType: "image/png",
+        size: 1024
+      })
+      .expect(401);
+
+    expect(cloudinary.sign).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid tokens when creating posts", async () => {
+    const { app, cloudinary } = setup();
+
+    await request(app)
+      .post("/api/v2/posts")
+      .set("Authorization", "Bearer invalid-token")
+      .send({})
+      .expect(401);
+
+    expect(cloudinary.verify).not.toHaveBeenCalled();
+  });
+
+  it("rejects expired upload tickets", async () => {
+    const { app, sign, cloudinary } = setup();
+    const signed = await sign();
+
+    const future = Date.now() + 301000;
+    const clock = vi.spyOn(Date, "now")
+      .mockReturnValue(future);
+
+    try {
+      await request(app)
+        .post("/api/v2/posts")
+        .set("Authorization", "Bearer user-1")
+        .send({
+          uploadId: signed.body.uploadId,
+          caption: "Expired ticket"
+        })
+        .expect(403);
+
+      expect(cloudinary.verify).not.toHaveBeenCalled();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("rejects arbitrary client media URLs", async () => {
+    const { app, sign, cloudinary } = setup();
+    const signed = await sign();
+
+    await request(app)
+      .post("/api/v2/posts")
+      .set("Authorization", "Bearer user-1")
+      .send({
+        uploadId: signed.body.uploadId,
+        caption: "Untrusted URL",
+        mediaUrl: "https://untrusted.example.test/fake.png"
+      })
+      .expect(400);
+
+    expect(cloudinary.verify).not.toHaveBeenCalled();
+  });
+
+  it("rejects reuse of a consumed Cloudinary ticket", async () => {
+    const { app, sign, cloudinary } = setup();
+    const signed = await sign();
+
+    const body = {
+      uploadId: signed.body.uploadId,
+      caption: "Single use ticket"
+    };
+
+    await request(app)
+      .post("/api/v2/posts")
+      .set("Authorization", "Bearer user-1")
+      .send(body)
+      .expect(201);
+
+    await request(app)
+      .post("/api/v2/posts")
+      .set("Authorization", "Bearer user-1")
+      .send(body)
+      .expect(403);
+
+    expect(cloudinary.verify).toHaveBeenCalledTimes(1);
   });
 });

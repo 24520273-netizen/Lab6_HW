@@ -9,7 +9,9 @@ import { z } from "zod";
 
 import {
   MAX_FILE_SIZE,
-  SIGNED_URL_TTL
+  SIGNED_URL_TTL,
+  CLOUDINARY_SIGNATURE_TTL,
+  UPLOAD_TICKET_TTL
 } from "./media.js";
 
 import type {
@@ -146,13 +148,14 @@ export function createApp(deps: RuntimeDependencies) {
         mediaUrl: `urn:cloudinary:${publicId}`,
         contentType,
         size,
-        expiresAt: Date.now() + SIGNED_URL_TTL * 1000
+        expiresAt: Date.now() + UPLOAD_TICKET_TTL * 1000
       });
 
       res.status(200).json({
         uploadId,
         ...signed,
-        expiresIn: SIGNED_URL_TTL
+        signatureExpiresIn: CLOUDINARY_SIGNATURE_TTL,
+        ticketExpiresIn: UPLOAD_TICKET_TTL
       });
 
       return;

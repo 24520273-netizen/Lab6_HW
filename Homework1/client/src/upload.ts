@@ -34,7 +34,8 @@ const cloudinaryUploadSchema = z.object({
   uploadMethod: z.literal("POST"),
   uploadUrl: z.string().url(),
   fields: z.record(z.string()),
-  expiresIn: z.number().int().positive().max(300)
+  signatureExpiresIn: z.literal(3600),
+  ticketExpiresIn: z.literal(300)
 });
 
 const postSchema: z.ZodType<PostRecord> = z.object({
