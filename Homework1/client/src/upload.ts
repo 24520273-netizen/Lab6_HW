@@ -1,6 +1,7 @@
 ﻿import { z } from "zod";
 
 export interface UploadInput {
+  onProgress?: (percent: number | null) => void;
   file: File;
   caption: string;
   token: string;
@@ -50,6 +51,55 @@ export const postSchema: z.ZodType<PostRecord> = z.object({
 });
 
 export const feedSchema = z.array(postSchema);
+
+function uploadCloudinaryWithProgress(
+  url: string,
+  formData: FormData,
+  onProgress: (percent: number | null) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+
+    xhr.upload.onprogress = event => {
+      if (!event.lengthComputable || event.total <= 0) {
+        onProgress(null);
+        return;
+      }
+
+      const percent = Math.floor(
+        (event.loaded / event.total) * 100
+      );
+
+      onProgress(Math.max(0, Math.min(100, percent)));
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+      } else {
+        reject(new Error("Cloudinary upload failed"));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error("Upload network error"));
+    };
+
+    xhr.onabort = () => {
+      reject(new Error("Upload cancelled"));
+    };
+
+    xhr.ontimeout = () => {
+      reject(new Error("Upload timed out"));
+    };
+
+    xhr.open("POST", url);
+    xhr.withCredentials = false;
+    xhr.timeout = 120000;
+
+    xhr.send(formData);
+  });
+}
 
 export async function publishPost(
   input: UploadInput,
@@ -111,15 +161,23 @@ export async function publishPost(
 
     formData.append("file", file);
 
-    const uploadResponse = await fetcher(signed.uploadUrl, {
-      method: "POST",
-      body: formData,
-      credentials: "omit",
-      redirect: "error"
-    });
+    if (input.onProgress) {
+      await uploadCloudinaryWithProgress(
+        signed.uploadUrl,
+        formData,
+        input.onProgress
+      );
+    } else {
+      const uploadResponse = await fetcher(signed.uploadUrl, {
+        method: "POST",
+        body: formData,
+        credentials: "omit",
+        redirect: "error"
+      });
 
-    if (!uploadResponse.ok) {
-      throw new Error("Cloudinary upload failed");
+      if (!uploadResponse.ok) {
+        throw new Error("Cloudinary upload failed");
+      }
     }
 
     const postResponse = await fetcher("/api/v2/posts", {

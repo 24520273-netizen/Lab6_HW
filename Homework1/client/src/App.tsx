@@ -23,6 +23,7 @@ export function App({ auth, mockMode }: AppProps) {
   const [feedLoading, setFeedLoading] = useState(true);
   const [feedError, setFeedError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
 
@@ -112,6 +113,7 @@ export function App({ auth, mockMode }: AppProps) {
     const form = event.currentTarget;
 
     setError("");
+    setUploadProgress(null);
     setStatus("Uploading media...");
     setBusy(true);
 
@@ -121,7 +123,8 @@ export function App({ auth, mockMode }: AppProps) {
       const post = await publishPost({
         file,
         caption: caption.trim(),
-        token
+        token,
+        onProgress: setUploadProgress
       });
 
       setPosts(previous => [
@@ -240,6 +243,26 @@ export function App({ auth, mockMode }: AppProps) {
           </form>
         ) : (
           <p>Sign in to upload media.</p>
+        )}
+
+        {busy && status === "Uploading media..." && (
+          <div className="upload-progress">
+            <label htmlFor={`${id}-progress`}>
+              Media upload progress
+            </label>
+
+            <progress
+              id={`${id}-progress`}
+              max={100}
+              value={uploadProgress ?? undefined}
+            />
+
+            <span>
+              {uploadProgress === null
+                ? "Uploading..."
+                : `${uploadProgress}%`}
+            </span>
+          </div>
         )}
 
         {status && <p role="status">{status}</p>}

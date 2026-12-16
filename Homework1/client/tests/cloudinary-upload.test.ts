@@ -148,3 +148,152 @@ describe("Homework 1 - Post Response Contract", () => {
       .resolves.toEqual(createdPost);
   });
 });
+
+function mockXHR() {
+  const xhr = {
+    status: 200,
+    timeout: 0,
+    withCredentials: false,
+
+    upload: {
+      onprogress: null as ((event: {
+        loaded: number;
+        total: number;
+        lengthComputable: boolean;
+      }) => void) | null
+    },
+
+    onload: null as (() => void) | null,
+    onerror: null as (() => void) | null,
+    onabort: null as (() => void) | null,
+    ontimeout: null as (() => void) | null,
+
+    open: vi.fn(),
+    send: vi.fn<(body: FormData) => void>(),
+    setRequestHeader: vi.fn()
+  };
+
+  vi.stubGlobal("XMLHttpRequest", function () {
+    return xhr;
+  });
+
+  return xhr;
+}
+
+describe("Homework 1 - Real Upload Progress", () => {
+  it("reports progress using actual uploaded bytes", async () => {
+    const { input, fetcher } = setup();
+    const onProgress = vi.fn();
+    const xhr = mockXHR();
+
+    xhr.send.mockImplementation(() => {
+      xhr.upload.onprogress?.({
+        loaded: 25,
+        total: 100,
+        lengthComputable: true
+      });
+
+      xhr.upload.onprogress?.({
+        loaded: 75,
+        total: 100,
+        lengthComputable: true
+      });
+
+      xhr.upload.onprogress?.({
+        loaded: 100,
+        total: 100,
+        lengthComputable: true
+      });
+
+      xhr.onload?.();
+    });
+
+    fetcher
+      .mockResolvedValueOnce(Response.json(signed))
+      .mockResolvedValueOnce(
+        Response.json(post, { status: 201 })
+      );
+
+    try {
+      await expect(publishPost({
+        ...input,
+        onProgress
+      }, fetcher)).resolves.toEqual(post);
+
+      expect(onProgress).toHaveBeenCalledWith(25);
+      expect(onProgress).toHaveBeenCalledWith(75);
+      expect(onProgress).toHaveBeenCalledWith(100);
+
+      expect(xhr.open).toHaveBeenCalledWith(
+        "POST",
+        signed.uploadUrl
+      );
+
+      expect(xhr.send).toHaveBeenCalledWith(
+        expect.any(FormData)
+      );
+
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("reports indeterminate progress when total is unknown", async () => {
+    const { input, fetcher } = setup();
+    const onProgress = vi.fn();
+    const xhr = mockXHR();
+
+    xhr.send.mockImplementation(() => {
+      xhr.upload.onprogress?.({
+        loaded: 25,
+        total: 0,
+        lengthComputable: false
+      });
+
+      xhr.onload?.();
+    });
+
+    fetcher
+      .mockResolvedValueOnce(Response.json(signed))
+      .mockResolvedValueOnce(
+        Response.json(post, { status: 201 })
+      );
+
+    try {
+      await publishPost({
+        ...input,
+        onProgress
+      }, fetcher);
+
+      expect(onProgress).toHaveBeenCalledWith(null);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not create a post after an upload network error", async () => {
+    const { input, fetcher } = setup();
+    const xhr = mockXHR();
+
+    xhr.send.mockImplementation(() => {
+      xhr.onerror?.();
+    });
+
+    fetcher.mockResolvedValueOnce(
+      Response.json(signed)
+    );
+
+    try {
+      await expect(publishPost({
+        ...input,
+        onProgress: vi.fn()
+      }, fetcher)).rejects.toThrow();
+
+      expect(xhr.send).toHaveBeenCalledTimes(1);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

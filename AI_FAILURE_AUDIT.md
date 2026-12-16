@@ -45,3 +45,20 @@ Prevention:
 - Use newline-independent replacement patterns.
 - Verify modified imports.
 - Run TypeScript typecheck before runtime tests.
+
+## A07 - Upload Progress UI Test Failure
+
+- Phase: Upload progress UI verification.
+- Commit: 085a9f1.
+- Observation: publishPost was not called after fireEvent.click.
+- Initial result: 71/72 Vitest tests passed.
+- Likely cause: JSDOM file input constraint validation.
+- Correction: Assert the Publish button is enabled and dispatch form submission directly.
+- Application logic and required file validation remain unchanged.
+- Verification: Corrected UI test passed.
+- Status: Fixed.
+
+Prevention:
+- Account for JSDOM limitations when testing file inputs.
+- Use Playwright to verify native browser form submission.
+- Do not commit when any required test fails.
