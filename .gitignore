@@ -1,0 +1,30 @@
+﻿# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service*account*.json
+*firebase-adminsdk*.json
+.firebase/
+
+# Test artifacts
+coverage/
+playwright-report/
+test-results/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

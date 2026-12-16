@@ -1,0 +1,63 @@
+﻿import dotenv from "dotenv";
+import { resolve } from "node:path";
+import { z } from "zod";
+
+const common = z.object({
+  PORT: z.coerce.number()
+    .int()
+    .min(1)
+    .max(65535)
+    .default(3001),
+
+  MONGODB_URI: z.string()
+    .regex(/^mongodb(\+srv)?:\/\//),
+
+  FIREBASE_PROJECT_ID: z.string().min(1)
+});
+
+const envSchema = z.discriminatedUnion("STORAGE_MODE", [
+  common.extend({
+    STORAGE_MODE: z.literal("cloudinary"),
+    CLOUDINARY_CLOUD_NAME: z.string().regex(/^[a-zA-Z0-9_-]+$/),
+    CLOUDINARY_API_KEY: z.string().min(1),
+    CLOUDINARY_API_SECRET: z.string().min(1)
+  }),
+
+  common.extend({
+    STORAGE_MODE: z.literal("s3"),
+    AWS_REGION: z.string().min(1),
+    S3_BUCKET: z.string().min(3),
+
+    CDN_BASE_URL: z.string().url().refine(value => {
+      if (!URL.canParse(value)) return false;
+
+      const url = new URL(value);
+
+      return url.protocol === "https:" &&
+        !url.username &&
+        !url.password &&
+        !url.search &&
+        !url.hash;
+    })
+  })
+]);
+
+export function loadConfig() {
+  dotenv.config({
+    path: resolve(process.cwd(), "server", ".env")
+  });
+
+  const result = envSchema.safeParse(process.env);
+
+  if (!result.success) {
+    const fields = result.error.issues
+      .map(issue => issue.path.join("."))
+      .join(", ");
+
+    throw new Error(
+      `Invalid backend configuration: ${fields}`
+    );
+  }
+
+  return result.data;
+}
