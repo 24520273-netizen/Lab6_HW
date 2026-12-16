@@ -1,0 +1,16 @@
+{
+  "capturedAt": "2026-12-16T07:30:12.847Z",
+  "mode": "Existing development-only mock auth; intercepted signing response held then failed with HTTP 503. No live Firebase or Cloudinary verification.",
+  "beforePosts": 3,
+  "pendingPosts": 4,
+  "afterRollbackPosts": 3,
+  "pendingCardRemoved": true,
+  "originalFeedPreserved": true,
+  "signingIntercepted": true,
+  "postCreationRequests": 0,
+  "uploadProgress": "Indeterminate while signing is held; not actual Cloudinary binary upload progress.",
+  "screenshots": [
+    "07_optimistic_pending_mocked.png",
+    "07_optimistic_rollback_mocked.png"
+  ]
+}

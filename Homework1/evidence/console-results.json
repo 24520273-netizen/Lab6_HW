@@ -1,0 +1,33 @@
+{
+  "capturedAt": "2026-12-16T07:33:21.356Z",
+  "target": "http://127.0.0.1:4173/",
+  "method": "Actual local Chromium DevTools Console; no console clearing or message filtering",
+  "scope": "Signed-out production page only",
+  "counts": {
+    "warnings": 0,
+    "errors": 0,
+    "pageErrors": 0
+  },
+  "issues": [
+    {
+      "code": "PerformanceIssue"
+    },
+    {
+      "code": "PerformanceIssue"
+    },
+    {
+      "code": "PerformanceIssue"
+    },
+    {
+      "code": "LazyLoadImageIssue"
+    },
+    {
+      "code": "LazyLoadImageIssue"
+    },
+    {
+      "code": "LazyLoadImageIssue"
+    }
+  ],
+  "devtoolsTitle": "DevTools - 127.0.0.1:4173/",
+  "devtoolsHasConsole": true
+}

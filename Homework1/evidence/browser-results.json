@@ -1,0 +1,117 @@
+{
+  "capturedAt": "2026-12-16T07:28:43.758Z",
+  "method": "Installed Playwright (MCP unavailable)",
+  "baseURL": "http://127.0.0.1:4173",
+  "screenshots": [
+    "02_authentication_signed_out.png",
+    "03_evidence_feed.png",
+    "04_incident_stories.png",
+    "05_verify_evidence.png",
+    "13_keyboard_focus.png",
+    "09_mobile_320px.png",
+    "09_mobile_390px.png",
+    "08_pusher_realtime_session_a.png",
+    "08_pusher_realtime_session_b.png",
+    "10_lighthouse_accessibility.png",
+    "12_playwright_e2e.png"
+  ],
+  "checks": {
+    "authentication": {
+      "loginVisible": true,
+      "signOutVisible": false,
+      "mockMode": false,
+      "result": "BLOCKED: fresh browser is signed out; manual Firebase sign-in is required. No credentials were entered."
+    },
+    "feed": {
+      "httpStatus": 200,
+      "apiPosts": 3,
+      "renderedPosts": 3,
+      "allImagesLoaded": true
+    },
+    "carousel": {
+      "before": "1 / 3",
+      "afterNext": "2 / 3"
+    },
+    "verify": {
+      "before": "false",
+      "afterClick": "true",
+      "afterSecondClick": "false",
+      "scope": "Local review toggle; no server verification claim"
+    },
+    "keyboard": {
+      "firstTab": {
+        "tag": "INPUT",
+        "type": "email",
+        "focusVisible": true,
+        "outline": "3px solid rgb(29, 78, 216)"
+      },
+      "tabOrder": [
+        "email",
+        "password",
+        "submit",
+        "Next Story"
+      ],
+      "storyAfterEnter": "2 / 3",
+      "verifyAfterSpace": "true"
+    },
+    "mobile": [
+      {
+        "viewport": 320,
+        "documentWidth": 320,
+        "bodyWidth": 320,
+        "horizontalOverflow": false,
+        "scope": "Signed-out layout with three real posts; authenticated upload form not covered"
+      },
+      {
+        "viewport": 390,
+        "documentWidth": 390,
+        "bodyWidth": 390,
+        "horizontalOverflow": false,
+        "scope": "Signed-out layout with three real posts; authenticated upload form not covered"
+      }
+    ],
+    "productionConsole": {
+      "warnings": 0,
+      "errors": 0,
+      "pageErrors": 0,
+      "documentStatus": 200,
+      "observation": "Production preview, initial load plus carousel/verify/keyboard/mobile interactions",
+      "scope": "Signed-out real-service page; does not cover authenticated mutations"
+    },
+    "mongoPersistence": {
+      "mode": "Read-only query using existing server configuration; autoIndex and autoCreate disabled",
+      "apiPosts": 3,
+      "matchingDatabaseDocuments": 3,
+      "metadataMatches": true
+    },
+    "pusher": {
+      "scope": "Controlled synthetic nonpersonal event via actual backend publisher and real Pusher; two independent browser contexts, original real GET responses delayed unchanged. No real post metadata transmitted. No database write. Does not verify authenticated publish-to-persist-to-broadcast flow.",
+      "sessions": [
+        {
+          "session": "A",
+          "getRequests": 1,
+          "documentRequests": 1,
+          "initialGetHeld": true,
+          "subscribed": true,
+          "receivedPostDelta": true,
+          "beforePosts": 0,
+          "afterLiveDeltaPosts": 1,
+          "arrivedBeforeGetReleased": true,
+          "afterOriginalGetReleasedPosts": 4
+        },
+        {
+          "session": "B",
+          "getRequests": 1,
+          "documentRequests": 1,
+          "initialGetHeld": true,
+          "subscribed": true,
+          "receivedPostDelta": true,
+          "beforePosts": 0,
+          "afterLiveDeltaPosts": 1,
+          "arrivedBeforeGetReleased": true,
+          "afterOriginalGetReleasedPosts": 4
+        }
+      ]
+    }
+  }
+}

@@ -159,3 +159,11 @@ Date: 2026-12-16
 
 Residual dependency risks remain documented.
 Production deployment is not approved.
+
+## Final E2E Resolution
+
+- A12: Resolved.
+- Playwright E2E: 1/1 PASS.
+- Evidence collected against commit 917db0c.
+- No application source or test assertions were modified.
+- See Homework1/evidence/INDEX.md for verification details.

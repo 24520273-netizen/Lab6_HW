@@ -107,3 +107,14 @@ See CONTRACT.md.
 RED_PHASE.md, IMPLEMENTATION_1_1.md,
 IMPLEMENTATION_1_2.md and FINAL_VERIFICATION.md
 are inherited Exercise 1 records, not Homework 1 evidence.
+
+## Final Evidence Verification
+
+- Playwright E2E: 1/1 PASS (mocked services).
+- Lighthouse Accessibility: 100/100.
+- Mobile 320px and 390px: no horizontal overflow.
+- Production signed-out console: 0 warnings and 0 errors.
+- Keyboard navigation: verified.
+
+See evidence/INDEX.md for verification scope,
+original results and missing live screenshots.
