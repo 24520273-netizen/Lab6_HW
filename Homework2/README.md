@@ -1,21 +1,25 @@
-﻿# Lab 6 - Exercise 2
+﻿# Lab 6 - Homework 2
 
-## Overview
+## Custom MCP Server and AI QA Agent
 
-Exercise 2.1 - Custom MCP Server v2.
-Exercise 2.2 - AI Agent and Browser MCP QA.
+A TypeScript-based MCP v2 server integrated with an AI SDK
+ToolLoopAgent, Playwright accessibility auditing, secret scanning
+and human-approved accessibility repairs.
 
-## Technology Stack
+## MCP Tools
 
-- TypeScript strict mode
-- MCP SDK v2
-- MCP specification 2026-07-28
-- Zod v4
-- AI SDK 7 ToolLoopAgent
-- Google Gemini SDK
-- Playwright MCP
-- Chrome DevTools MCP
-- Vitest and Playwright Test
+| Tool | Input | Permission |
+|---|---|---|
+| scan_env_secrets | Empty object | Read-only |
+| audit_wcag_route | URL | Read-only |
+| propose_a11y_patch | File path | Human approval before application |
+
+The secret scanner uses AST and regex detection with masked findings.
+The route auditor checks accessible names, input labels, heading order
+and image alternatives using Playwright.
+
+The patch tool returns a unified diff. File mutation is performed
+through the trusted QA agent and approval gate.
 
 ## Installation
 
@@ -23,15 +27,17 @@ npm.cmd ci
 
 npx.cmd playwright install chromium
 
-## Running the Application
+Google Chrome must also be available for the browser integrations.
 
-Start the demo server:
+## Running
+
+Start the demo:
 
 npm.cmd run demo
 
 Demo URL: http://127.0.0.1:5174
 
-Start the Custom MCP HTTP server:
+Start the MCP HTTP server:
 
 npm.cmd run mcp:http
 
@@ -43,8 +49,6 @@ npm.cmd run mcp:stdio
 
 ## Browser QA
 
-With the demo server running:
-
 npm.cmd run qa:playwright
 
 npm.cmd run qa:devtools
@@ -53,14 +57,20 @@ npm.cmd run qa:devtools
 
 npm.cmd run qa:heal
 
-The agent inspects accessibility, reads source code,
-proposes a repair and requests explicit user approval.
+Workflow:
+
+1. Inspect the accessibility snapshot.
+2. Audit the approved route.
+3. Generate a targeted unified diff.
+4. Request explicit human approval.
+5. Apply the approved patch or preserve the original source.
+6. Re-audit the route.
 
 Type APPROVE to apply the patch.
 Type DENY to reject the patch.
 
-The workflow operates on a temporary demo copy.
-The original demo remains unchanged.
+The workflow uses a temporary demo copy.
+The original repository demo remains unchanged.
 
 ## Gemini Integration
 
@@ -74,44 +84,60 @@ Optional live Gemini mode:
 
 Never commit API keys.
 
-Live Gemini API execution has not been verified.
+Live Gemini API execution is not included in the verified results below.
 
 ## Security
 
-- Maximum 20 cumulative agent steps.
-- Explicit human approval for file mutations.
+- Maximum 15 cumulative ToolLoopAgent steps.
+- Strict Zod v4 input and output schemas.
+- Masked secret scanner findings.
+- Restricted local audit origin.
+- External redirect and subresource blocking.
+- Explicit human approval before file mutation.
 - Approval expiration and replay prevention.
 - Exact patch and stale source validation.
-- Source path allowlist.
-- Directory traversal and junction protection.
+- Source path allowlist and traversal protection.
 - Stdio diagnostics sent to stderr.
 - HTTP loopback binding and Origin validation.
 
-## Verification
+## Final Verification
 
-npm.cmd run typecheck
-npm.cmd run lint
-npm.cmd test
-npm.cmd run build
-npm.cmd run test:e2e
+| Quality Gate | Result |
+|---|---|
+| TypeScript strict | PASS |
+| ESLint | PASS |
+| Vitest | 124/124 PASS |
+| Test files | 15/15 PASS |
+| Playwright E2E | 2/2 PASS |
+| Production build | PASS |
+| MCP tool discovery | 3/3 PASS |
+| Dependency audit | 0 vulnerabilities |
+| Production dependency audit | 0 vulnerabilities |
+
+## Self-Healing Results
+
+| Decision | Status | Steps | Before | After |
+|---|---|---:|---:|---:|
+| APPROVE | Repaired | 3 | 1 | 0 |
+| DENY | Denied | 2 | 1 | 1 |
+
+Both workflows were verified with real browser and MCP integrations
+using a deterministic language model.
+
+## Known Limitations
+
+- Secret scanning is heuristic and scoped to the configured demo workspace.
+- Accessibility auditing covers selected checks, not full WCAG compliance.
+- Automated repair supports the targeted demo image-alt issue.
+- Filesystem protection is not an operating-system-level sandbox.
+- Live Gemini API verification is separate from deterministic tests.
 
 ## Documentation
 
 - CONTRACT.md
-- docs/SDK_COMPATIBILITY.md
-- docs/RED_PHASE.md
-- docs/MCP_VERIFICATION.md
-- docs/AGENT_VERIFICATION.md
-- docs/BROWSER_QA_VERIFICATION.md
 - docs/FINAL_VERIFICATION.md
+- ../AGENTS.md
+- ../AI_FAILURE_AUDIT.md
 
-## Known Limitations
-
-- Default agent reasoning uses a deterministic model.
-- Live Gemini and external remote MCP are unverified.
-- Browser MCP servers negotiate their supported
-  protocol versions independently.
-- Performance metrics are local lab measurements.
-- Self-healing supports a targeted accessibility repair.
-- Filesystem protection is intended for a local demo,
-  not an operating-system-level sandbox.
+Reused baseline:
+https://github.com/24520273-netizen/Lab6_Ex

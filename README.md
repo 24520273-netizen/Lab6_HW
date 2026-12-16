@@ -24,7 +24,7 @@ Baseline commit: 13b32b6.
 | Homework | Status |
 |---|---|
 | Homework 1 | Implementation completed |
-| Homework 2 | Not started in this workflow |
+| Homework 2 | Implementation completed |
 | Homework 3 | Not started in this workflow |
 
 ## Homework 1 Results
@@ -42,3 +42,25 @@ Baseline commit: 13b32b6.
 - AI_FAILURE_AUDIT.md
 
 See AI_FAILURE_AUDIT.md for observed failures and residual risks.
+
+
+## Homework 2
+
+Custom MCP v2 Server and AI QA Agent.
+
+- Three required MCP tools.
+- Maximum 15 cumulative agent steps.
+- Human-approved accessibility repair.
+- 124/124 Vitest tests passed.
+- 2/2 Playwright E2E tests passed.
+- TypeScript, ESLint and production build passed.
+- Zero dependency vulnerabilities.
+- Self-healing APPROVE: violations reduced from 1 to 0.
+- Self-healing DENY: original source preserved.
+
+Documentation:
+
+- Homework2/README.md
+- Homework2/CONTRACT.md
+- Homework2/docs/FINAL_VERIFICATION.md
+

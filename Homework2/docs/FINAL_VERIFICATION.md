@@ -1,60 +1,62 @@
-﻿# Exercise 2 - Final Verification
+﻿# Homework 2 - Final Verification
 
-## Test Results
-
-| Test Suite | Passed | Total |
-| --- | ---: | ---: |
-| Custom MCP Server and Transport | 24 | 24 |
-| Bounded Agent Loop | 7 | 7 |
-| Approval Security | 12 | 12 |
-| ToolLoopAgent Integration | 5 | 5 |
-| Gemini and MCP Integration | 5 | 5 |
-| Demo Server | 6 | 6 |
-| Playwright MCP | 2 | 2 |
-| Chrome DevTools MCP | 2 | 2 |
-| Self-Healing Workflow | 2 | 2 |
-| Total Vitest | 65 | 65 |
-| Playwright E2E | 2 | 2 |
+Date: 2026-12-16
 
 ## Quality Gates
 
-- TypeScript Strict: PASS
+- TypeScript: PASS
 - ESLint: PASS
-- Vitest: PASS
-- Production Build: PASS
-- Playwright E2E: PASS
+- Vitest: 124/124 PASS
+- Test files: 15/15 PASS
+- Playwright E2E: 2/2 PASS
+- Production build: PASS
+- Full dependency audit: 0 vulnerabilities
+- Production dependency audit: 0 vulnerabilities
 
-## Real Integrations
+## MCP Verification
 
-- Custom MCP Server v2
-- MCP stdio and Streamable HTTP
-- Playwright MCP accessibility snapshots
-- Chrome DevTools MCP performance tracing
-- Source code repair on an isolated demo copy
-- Human approval enforcement
+- Exactly three required MCP tools registered.
+- MCP v2 protocol negotiation passed.
+- Stdio JSON-RPC output integrity passed.
+- Application diagnostics sent to stderr.
+- HTTP Origin validation passed.
+- Secret scanner security tests: 7/7 PASS.
+- Accessibility route tests: 14/14 PASS.
+- MCP contract tests: 38/38 PASS.
 
-## Observed Local Performance
+## Agent Verification
 
-- LCP: 41 ms
-- INP: 11 ms
-- CLS: 0.00
-- HTTP requests: 4/4 successful
-- Response payload: 1755 bytes
-- Transfer size: 2955 bytes
-- Console errors: 0
+- Maximum cumulative step limit: 15.
+- Agent tests: 45/45 PASS.
+- Human approval, rejection, expiration and replay tests passed.
+- Invalid and modified patches rejected.
 
-## Mocked or Unverified Integrations
+## Interactive Self-Healing
 
-- Deterministic AI model used for automated tests.
-- Live Gemini API remains unverified.
-- External remote MCP endpoints remain unverified.
+APPROVE:
+- Status: repaired
+- Agent steps: 3
+- Violations before: 1
+- Violations after: 0
 
-## Development Process
+DENY:
+- Status: denied
+- Agent steps: 2
+- Violations before: 1
+- Violations after: 1
 
-Contract -> Fail Test -> Implement -> Refactor
+Original repository demo remained unchanged.
 
-Original RED baseline:
-7 passed, 36 failed, 43 tests.
+## Integration Scope
 
-Final GREEN target:
-65 Vitest tests and 2 Playwright E2E tests.
+Real MCP, Playwright MCP and Chrome DevTools MCP integrations passed.
+
+Language model: deterministic mock.
+Live Gemini API execution is not included in this verification.
+
+## Residual Limitations
+
+Targeted accessibility repair only.
+Heuristic secret detection.
+Restricted demo workspace.
+No claim of comprehensive WCAG compliance.
