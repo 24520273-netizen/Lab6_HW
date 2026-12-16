@@ -1,4 +1,12 @@
-﻿import { auditRoute } from "./tools/route-audit.js";
+﻿import {
+  createAccessibilityProposal
+} from "./tools/a11y-patch.js";
+
+import {
+  accessibilityProposalSchema
+} from "./tools/schemas.js";
+
+import { auditRoute } from "./tools/route-audit.js";
 
 import {
   routeAuditInputSchema,
@@ -240,7 +248,44 @@ export function createServer(
     }
   );
 
+  server.registerTool(
+    "propose_a11y_patch",
+    {
+      description: "Generate a targeted accessibility repair and unified diff. Applying changes requires explicit human approval.",
+      inputSchema: pathInputSchema,
+      outputSchema: accessibilityProposalSchema,
+      annotations: {
+        readOnlyHint: false
+      }
+    },
+    async ({ path }) => {
+      try {
+        if (path !== "index.html") {
+          throw new SourceAccessError(
+            "Patch path not allowed",
+            "denied"
+          );
+        }
+
+        const before = await readApprovedSource(
+          demoRoot,
+          path
+        );
+
+        const proposal =
+          createAccessibilityProposal(path, before);
+
+        return success(
+          accessibilityProposalSchema.parse(proposal)
+        );
+      } catch (error) {
+        return toolError(error);
+      }
+    }
+  );
+
   return server;
 }
+
 
 

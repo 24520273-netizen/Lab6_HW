@@ -66,3 +66,10 @@ export const routeAuditOutputSchema = z.strictObject({
   violationCount: z.number().int().nonnegative(),
   violations: z.array(routeViolationSchema)
 });
+
+export const accessibilityProposalSchema = z.strictObject({
+  path: z.literal("index.html"),
+  before: z.string().max(262144),
+  after: z.string().max(262144),
+  diff: z.string().min(1).max(1048576)
+});

@@ -114,6 +114,7 @@ describe("MCP HTTP Transport Security", () => {
       expect(result.tools.map(tool => tool.name).sort()).toEqual([
         "audit_wcag_route",
         "list_files",
+        "propose_a11y_patch",
         "propose_patch",
         "read_source",
         "scan_env_secrets"
@@ -123,4 +124,5 @@ describe("MCP HTTP Transport Security", () => {
     }
   });
 });
+
 

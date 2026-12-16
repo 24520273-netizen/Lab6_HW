@@ -1,4 +1,13 @@
-﻿import { randomUUID } from "node:crypto";
+﻿import {
+  createAccessibilityProposal,
+  type AccessibilityProposal
+} from "../../server/src/tools/a11y-patch.js";
+
+import {
+  accessibilityProposalSchema
+} from "../../server/src/tools/schemas.js";
+
+import { randomUUID } from "node:crypto";
 import {
   readFile,
   writeFile,
@@ -243,3 +252,70 @@ export function createApprovalGate(
     }
   };
 }
+
+export type A11yApprovalRequest = {
+  id: string;
+  patch: AccessibilityProposal;
+  expiresAt: number;
+};
+
+export function createA11yApprovalGate(
+  demoRoot: string,
+  options: ApprovalOptions
+) {
+  const gate = createApprovalGate(demoRoot, options);
+
+  function validate(
+    proposal: AccessibilityProposal
+  ): AccessibilityProposal {
+    const parsed =
+      accessibilityProposalSchema.parse(proposal);
+
+    const expected = createAccessibilityProposal(
+      parsed.path,
+      parsed.before
+    );
+
+    if (
+      parsed.after !== expected.after ||
+      parsed.diff !== expected.diff
+    ) {
+      throw new Error("Invalid accessibility patch");
+    }
+
+    return parsed;
+  }
+
+  return {
+    async propose(
+      proposal: AccessibilityProposal
+    ): Promise<A11yApprovalRequest> {
+      const validated = validate(proposal);
+
+      const request = await gate.propose(validated);
+
+      return {
+        id: request.id,
+        expiresAt: request.expiresAt,
+        patch: { ...validated }
+      };
+    },
+
+    async decide(
+      id: string,
+      decision: "approve" | "deny"
+    ): Promise<void> {
+      await gate.decide(id, decision);
+    },
+
+    async apply(
+      id: string,
+      proposal: AccessibilityProposal
+    ): Promise<void> {
+      const validated = validate(proposal);
+
+      await gate.apply(id, validated);
+    }
+  };
+}
+

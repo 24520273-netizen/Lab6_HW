@@ -83,13 +83,14 @@ describe("Exercise 2 - MCP Server Contracts", () => {
     expect(client.getProtocolEra()).toBe("modern");
   });
 
-  it("registers five read-only tools with schemas", async () => {
+  it("registers six transitional tools with schemas", async () => {
     const result = await client.listTools();
 
     expect(result.tools.map(tool => tool.name).sort())
       .toEqual([
         "audit_wcag_route",
         "list_files",
+        "propose_a11y_patch",
         "propose_patch",
         "read_source",
         "scan_env_secrets"
@@ -526,6 +527,169 @@ describe("Homework 2 - Secret Scanner", () => {
 
     expect(result.isError).not.toBe(true);
     expect(await readFile(path, "utf8")).toBe(original);
+  });
+});
+
+
+describe("Homework 2 - Accessibility Patch Tool", () => {
+  it("registers propose_a11y_patch as a mutating tool", async () => {
+    const result = await client.listTools();
+
+    const patch = result.tools.find(
+      tool => tool.name === "propose_a11y_patch"
+    );
+
+    expect(patch).toBeDefined();
+    expect(patch?.annotations?.readOnlyHint).toBe(false);
+    expect(patch?.inputSchema).toBeDefined();
+    expect(patch?.outputSchema).toBeDefined();
+  });
+
+  it("generates a unified diff without modifying source", async () => {
+    const result = await client.callTool({
+      name: "propose_a11y_patch",
+      arguments: {
+        path: "index.html"
+      }
+    });
+
+    expect(result.isError).not.toBe(true);
+
+    expect(result.structuredContent).toMatchObject({
+      path: "index.html",
+      before: source,
+      after: '<img src="logo.svg" alt="Demo logo">',
+      diff: expect.any(String)
+    });
+
+    const output = result.structuredContent as {
+      diff: string;
+    };
+
+    expect(output.diff).toContain("--- a/index.html");
+    expect(output.diff).toContain("+++ b/index.html");
+    expect(output.diff).toMatch(/@@ -\d+/);
+    expect(output.diff).toContain('-<img src="logo.svg">');
+    expect(output.diff).toContain(
+      '+<img src="logo.svg" alt="Demo logo">'
+    );
+
+    expect(await readFile(
+      join(root, "index.html"),
+      "utf8"
+    )).toBe(source);
+  });
+
+  it("generates a diff accepted by Git apply", async () => {
+    const original = [
+      "<html>",
+      "<body>",
+      '<img src="logo.svg">',
+      "</body>",
+      "</html>",
+      ""
+    ].join("\n");
+
+    await writeFile(
+      join(root, "index.html"),
+      original
+    );
+
+    const result = await client.callTool({
+      name: "propose_a11y_patch",
+      arguments: {
+        path: "index.html"
+      }
+    });
+
+    expect(result.isError).not.toBe(true);
+
+    const output = result.structuredContent as {
+      diff: string;
+    };
+
+    const { execFileSync } = await import(
+      "node:child_process"
+    );
+
+    expect(() => {
+      execFileSync(
+        "git",
+        ["apply", "--check", "--no-index", "-"],
+        {
+          cwd: root,
+          input: output.diff,
+          stdio: ["pipe", "pipe", "pipe"]
+        }
+      );
+    }).not.toThrow();
+
+    expect(await readFile(
+      join(root, "index.html"),
+      "utf8"
+    )).toBe(original);
+  });
+
+  it.each([
+    "../Homework1/README.md",
+    "../AGENTS.md",
+    ".env",
+    "C:\\Windows\\test.txt",
+    "/etc/passwd"
+  ])("rejects forbidden patch path: %s", async path => {
+    const result = await client.callTool({
+      name: "propose_a11y_patch",
+      arguments: { path }
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toBeUndefined();
+
+    expect(await readFile(
+      join(root, "index.html"),
+      "utf8"
+    )).toBe(source);
+  });
+
+  it("rejects model-supplied approval flags", async () => {
+    const result = await client.callTool({
+      name: "propose_a11y_patch",
+      arguments: {
+        path: "index.html",
+        approved: true
+      }
+    });
+
+    expect(result.isError).toBe(true);
+
+    expect(await readFile(
+      join(root, "index.html"),
+      "utf8"
+    )).toBe(source);
+  });
+
+  it("rejects unsupported repairs without changing source", async () => {
+    const repaired =
+      '<img src="logo.svg" alt="Demo logo">';
+
+    await writeFile(
+      join(root, "index.html"),
+      repaired
+    );
+
+    const result = await client.callTool({
+      name: "propose_a11y_patch",
+      arguments: {
+        path: "index.html"
+      }
+    });
+
+    expect(result.isError).toBe(true);
+
+    expect(await readFile(
+      join(root, "index.html"),
+      "utf8"
+    )).toBe(repaired);
   });
 });
 
