@@ -2,18 +2,30 @@
 
 ## Technology Stack
 
-- React 19
-- TypeScript strict
-- Express 5
-- Mongoose 8
+- React 19 and strict TypeScript
+- Express 5 and Mongoose 8
 - Firebase Authentication
 - Cloudinary signed direct upload
-- Zod
-- Pusher realtime (planned)
+- Zod runtime validation
+- Pusher realtime synchronization
+- Vitest and Playwright
+
+## Implemented Features
+
+- Social Evidence Feed
+- Incident Stories Carousel
+- Evidence verification controls
+- Firebase authentication and protected mutations
+- Signed direct media upload
+- JPEG, PNG and WebP validation with a 5 MiB limit
+- Actual upload progress
+- Optimistic publication and rollback
+- Realtime delta synchronization and ID deduplication
+- Realtime subscription cleanup
+- Responsive mobile layout
+- Accessible controls and keyboard focus indicators
 
 ## Installation
-
-Run the following inside Homework1:
 
     npm.cmd ci
 
@@ -21,8 +33,8 @@ Run the following inside Homework1:
 
 Use client/.env.example and server/.env.example as templates.
 
-Create local environment files when configuring live services.
-Never commit actual secrets.
+Configure Firebase, Cloudinary, MongoDB and Pusher.
+Never commit actual credentials or service account files.
 
 ## Development
 
@@ -34,7 +46,14 @@ Frontend:
 
     npm.cmd run dev:client
 
-## Verification
+Application: http://127.0.0.1:5173
+
+## Production Build
+
+    npm.cmd run build
+    npm.cmd exec -- vite preview --host 127.0.0.1 --port 4173
+
+## Verification Commands
 
     npm.cmd run typecheck
     npm.cmd run lint
@@ -42,19 +61,42 @@ Frontend:
     npm.cmd run build
     npm.cmd run test:e2e
 
-## Baseline Results
+## Verification Results
 
-- TypeScript: PASS
-- ESLint: PASS
-- Vitest: 48/48 PASS
-- Production build: PASS
+| Check | Result |
+|---|---|
+| TypeScript | PASS |
+| ESLint | PASS |
+| Vitest | 96/96 PASS |
+| Test files | 16/16 PASS |
+| Production build | PASS |
+| Lighthouse Accessibility | 100/100 |
+| Firebase live authentication | PASS |
+| Cloudinary live upload | PASS |
+| MongoDB live persistence | PASS |
+| Pusher live synchronization | PASS |
+| Production browser console | No warnings observed |
 
-Baseline commit: 13b32b6.
+Live realtime synchronization was verified using two browser
+sessions without manually refreshing the receiving client.
 
-These results apply to the inherited Exercise 1 implementation,
-not the completed Homework 1 requirements.
+## Build Optimization
 
-Live integration and Lighthouse verification remain pending.
+The largest JavaScript chunk was reduced from approximately
+566.18 kB to 222.29 kB through dependency chunk splitting.
+
+## Known Limitations
+
+- Two critical dependency vulnerabilities remain in the
+  Mongoose 8 / MongoDB driver dependency chain.
+- Mongoose 9 is excluded by the homework requirements.
+- Production deployment is not approved.
+- Zod produces upstream Rollup annotation warnings.
+- React StrictMode may produce an initial WebSocket cleanup
+  warning in development.
+- Lighthouse does not establish complete WCAG 2.2 AA compliance.
+
+See ../AI_FAILURE_AUDIT.md for details.
 
 ## Acceptance Criteria
 

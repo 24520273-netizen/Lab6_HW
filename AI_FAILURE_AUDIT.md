@@ -96,3 +96,66 @@ Prevention:
 - Risk mitigation: restrict testing to the local development environment.
 - Production deployment is not approved while critical vulnerabilities remain.
 - Status: Partially remediated; remaining risk documented.
+
+## A10 - Live Realtime Configuration
+
+- Observation: New posts initially required a manual refresh
+  in the receiving browser.
+- Diagnosis: Pusher WebSocket connectivity and channel
+  occupancy were verified.
+- Correction: Restart backend and frontend services.
+- Verification: New posts appeared in a separate browser
+  session without a manual refresh.
+- Exact root cause was not conclusively established.
+- Status: Resolved in live verification.
+
+## A11 - Responsive Layout and Bundle Optimization
+
+- Observation: Horizontal overflow on mobile screens.
+- Observation: Largest JavaScript chunk exceeded 500 kB.
+- Correction: Responsive CSS constraints and manual chunk splitting.
+- Largest chunk before: approximately 566.18 kB.
+- Largest chunk after: 222.29 kB.
+- Verification: Production build passed and mobile layout improved.
+- Status: Fixed.
+
+## A12 - Playwright Port Conflict
+
+- Observation: Playwright could not start because port 5173
+  was already occupied by the development frontend.
+- Correction: Stop the existing frontend before running E2E.
+- Status: Environment conflict identified; final rerun evidence required.
+
+## A13 - Browser Console Warnings
+
+- Firebase OAuth warning caused by an unauthorized local domain.
+- Correction: Add 127.0.0.1 to Firebase authorized domains.
+- A WebSocket cleanup warning remained in development.
+- Likely cause: React StrictMode effect cleanup.
+- Verification: No warnings observed in production preview.
+- React StrictMode was retained.
+
+## Final Verification Update
+
+Date: 2026-12-16
+
+- TypeScript: PASS.
+- ESLint: PASS.
+- Vitest: 96/96 PASS across 16 test files.
+- Production build: PASS.
+- Lighthouse Accessibility: 100/100.
+- Firebase live authentication: PASS.
+- Cloudinary live upload: PASS.
+- MongoDB live persistence: PASS.
+- Pusher live synchronization: PASS.
+- Production browser console: No warnings observed.
+
+## Baseline Issue Resolution Update
+
+- A01: Addressed.
+- A02: AWS S3 dependencies removed.
+- A03: Partially remediated; see A09.
+- A04 and A05: Not independently reverified.
+
+Residual dependency risks remain documented.
+Production deployment is not approved.
