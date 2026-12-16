@@ -248,3 +248,54 @@ small {
   border-radius: 6px;
   font-weight: 600;
 }
+
+/* Responsive layout and accessibility */
+
+.container,
+section,
+form,
+.evidence-card,
+.story-content {
+  min-width: 0;
+}
+
+h1, h2, p {
+  overflow-wrap: anywhere;
+}
+
+input,
+textarea,
+img {
+  max-width: 100%;
+  min-width: 0;
+}
+
+input,
+textarea {
+  width: 100%;
+}
+
+.evidence-feed,
+.story-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+button {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  .story-controls button {
+    flex: 1;
+    min-width: 0;
+  }
+}

@@ -13,6 +13,16 @@ export default defineConfig({
   },
   build: {
     outDir: "../dist/client",
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          firebase: ["firebase/app", "firebase/auth"],
+          realtime: ["pusher-js"],
+          validation: ["zod"],
+          react: ["react", "react-dom/client"]
+        }
+      }
+    }
   }
 });
