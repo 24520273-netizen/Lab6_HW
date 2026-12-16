@@ -1,0 +1,52 @@
+{
+  "name": "lab6-exercise2",
+  "version": "1.0.0",
+  "description": "Exercise 2.1 - Custom MCP Server v2.",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "build": "tsc -p tsconfig.build.json",
+    "test:e2e": "playwright test",
+    "mcp:stdio": "tsx server/src/transports/stdio.ts",
+    "test:mcp": "vitest run server/tests",
+    "test:agent": "vitest run agent/tests",
+    "mcp:http": "tsx server/src/transports/http-entry.ts",
+    "demo": "tsx qa/src/demo-entry.ts",
+    "qa:playwright": "tsx qa/src/playwright-entry.ts",
+    "qa:devtools": "tsx qa/src/devtools-entry.ts",
+    "qa:heal": "tsx qa/src/self-healing-entry.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@ai-sdk/google": "4.0.139",
+    "@google/genai": "3.9.0",
+    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@playwright/mcp": "0.0.87",
+    "ai": "7.1.5",
+    "chrome-devtools-mcp": "1.16.0",
+    "dotenv": "16.6.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "eslint": "9.39.5",
+    "globals": "17.15.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "3.2.7"
+  }
+}

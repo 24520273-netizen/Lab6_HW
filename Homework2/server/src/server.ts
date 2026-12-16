@@ -1,0 +1,178 @@
+﻿import { McpServer } from "@modelcontextprotocol/server";
+
+import {
+  emptyInputSchema,
+  pathInputSchema,
+  listOutputSchema,
+  sourceOutputSchema,
+  auditOutputSchema,
+  patchOutputSchema
+} from "./tools/schemas.js";
+
+import {
+  listApprovedFiles,
+  readApprovedSource,
+  SourceAccessError
+} from "./tools/source-access.js";
+
+import {
+  auditAccessibility,
+  proposeAccessibilityPatch
+} from "./tools/accessibility.js";
+
+function success<T extends Record<string, unknown>>(
+  output: T
+) {
+  return {
+    content: [{
+      type: "text" as const,
+      text: JSON.stringify(output)
+    }],
+    structuredContent: output
+  };
+}
+
+function toolError(error: unknown) {
+  const message =
+    error instanceof SourceAccessError
+      ? error.message
+      : "Unable to complete requested operation";
+
+  return {
+    isError: true as const,
+    content: [{
+      type: "text" as const,
+      text: message
+    }]
+  };
+}
+
+export function createServer(
+  demoRoot: string
+): McpServer {
+  const server = new McpServer({
+    name: "lab6-developer-mcp",
+    version: "1.0.0"
+  });
+
+  server.registerTool(
+    "list_files",
+    {
+      description: "List approved demo source files.",
+      inputSchema: emptyInputSchema,
+      outputSchema: listOutputSchema,
+      annotations: {
+        readOnlyHint: true
+      }
+    },
+    async () => {
+      try {
+        const files =
+          await listApprovedFiles(demoRoot);
+
+        return success(
+          listOutputSchema.parse({ files })
+        );
+      } catch (error) {
+        return toolError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "read_source",
+    {
+      description: "Read an approved demo source file.",
+      inputSchema: pathInputSchema,
+      outputSchema: sourceOutputSchema,
+      annotations: {
+        readOnlyHint: true
+      }
+    },
+    async ({ path }) => {
+      try {
+        const source =
+          await readApprovedSource(demoRoot, path);
+
+        return success(
+          sourceOutputSchema.parse({ path, source })
+        );
+      } catch (error) {
+        return toolError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "audit_wcag_route",
+    {
+      description: "Inspect basic demo accessibility issues.",
+      inputSchema: pathInputSchema,
+      outputSchema: auditOutputSchema,
+      annotations: {
+        readOnlyHint: true
+      }
+    },
+    async ({ path }) => {
+      try {
+        if (path !== "index.html") {
+          throw new SourceAccessError(
+            "Audit path not allowed",
+            "denied"
+          );
+        }
+
+        const source =
+          await readApprovedSource(demoRoot, path);
+
+        const issues = auditAccessibility(source);
+
+        return success(
+          auditOutputSchema.parse({ path, issues })
+        );
+      } catch (error) {
+        return toolError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "propose_patch",
+    {
+      description: "Propose a repair without modifying files.",
+      inputSchema: pathInputSchema,
+      outputSchema: patchOutputSchema,
+      annotations: {
+        readOnlyHint: true
+      }
+    },
+    async ({ path }) => {
+      try {
+        if (path !== "index.html") {
+          throw new SourceAccessError(
+            "Patch path not allowed",
+            "denied"
+          );
+        }
+
+        const before =
+          await readApprovedSource(demoRoot, path);
+
+        const after =
+          proposeAccessibilityPatch(before);
+
+        return success(
+          patchOutputSchema.parse({
+            path,
+            before,
+            after
+          })
+        );
+      } catch (error) {
+        return toolError(error);
+      }
+    }
+  );
+
+  return server;
+}
