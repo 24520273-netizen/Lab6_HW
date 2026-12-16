@@ -20,33 +20,12 @@ const common = z.object({
   PUSHER_CLUSTER: z.string().trim().optional()
 });
 
-const envSchema = z.discriminatedUnion("STORAGE_MODE", [
-  common.extend({
-    STORAGE_MODE: z.literal("cloudinary"),
-    CLOUDINARY_CLOUD_NAME: z.string().regex(/^[a-zA-Z0-9_-]+$/),
-    CLOUDINARY_API_KEY: z.string().min(1),
-    CLOUDINARY_API_SECRET: z.string().min(1)
-  }),
-
-  common.extend({
-    STORAGE_MODE: z.literal("s3"),
-    AWS_REGION: z.string().min(1),
-    S3_BUCKET: z.string().min(3),
-
-    CDN_BASE_URL: z.string().url().refine(value => {
-      if (!URL.canParse(value)) return false;
-
-      const url = new URL(value);
-
-      return url.protocol === "https:" &&
-        !url.username &&
-        !url.password &&
-        !url.search &&
-        !url.hash;
-    })
-  })
-]);
-
+const envSchema = common.extend({
+  STORAGE_MODE: z.literal("cloudinary").default("cloudinary"),
+  CLOUDINARY_CLOUD_NAME: z.string().regex(/^[a-zA-Z0-9_-]+$/),
+  CLOUDINARY_API_KEY: z.string().min(1),
+  CLOUDINARY_API_SECRET: z.string().min(1)
+});
 export function loadConfig() {
   dotenv.config({
     path: resolve(process.cwd(), "server", ".env")

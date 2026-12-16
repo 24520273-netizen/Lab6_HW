@@ -1,52 +1,60 @@
-﻿import { describe, it, expect } from "vitest";
-import { S3Client } from "@aws-sdk/client-s3";
-import { signS3Put } from "../src/storage.js";
+﻿import { describe, it, expect, vi } from "vitest";
+import { signCloudinaryUpload } from "../src/cloudinary.js";
 
-async function generateUrl() {
-  const client = new S3Client({
-    region: "us-east-1",
-    credentials: {
-      accessKeyId: "TEST_ACCESS_KEY",
-      secretAccessKey: "TEST_SECRET_KEY"
-    },
-    requestChecksumCalculation: "WHEN_REQUIRED"
+const config = {
+  cloudName: "test",
+  apiKey: "test-key",
+  apiSecret: "test-secret"
+};
+
+describe("Homework 1 - Signed Media Security", () => {
+  it("signs authenticated uploads without exposing the secret", () => {
+    const result = signCloudinaryUpload(
+      config,
+      "lab6-exercise1/user-1/image-1",
+      "image/png"
+    );
+
+    expect(result.uploadMethod).toBe("POST");
+    expect(result.fields.signature).toBeTruthy();
+    expect(result.fields.overwrite).toBe("false");
+    expect(result.fields.type).toBe("authenticated");
+    expect(result.fields.allowed_formats).toBe("png");
+    expect(JSON.stringify(result)).not.toContain(config.apiSecret);
   });
 
-  try {
-    return new URL(await signS3Put(
-      client,
-      "lab6-test-bucket",
-      {
-        key: "staging/test-image.png",
-        contentType: "image/png",
-        size: 1024,
-        expiresIn: 300
-      }
-    ));
-  } finally {
-    client.destroy();
-  }
-}
+  it("binds the signature to public ID and image format", () => {
+    const clock = vi.spyOn(Date, "now")
+      .mockReturnValue(1800000000000);
 
-describe("Exercise 1 - AWS SDK Signing", () => {
-  it("generates a signed URL expiring in 300 seconds", async () => {
-    const url = await generateUrl();
+    try {
+      const sign = (
+        id: string,
+        type: "image/png" | "image/jpeg"
+      ) => signCloudinaryUpload(config, id, type);
 
-    expect(url.searchParams.get("X-Amz-Expires"))
-      .toBe("300");
+      const original = sign(
+        "lab6-exercise1/user-1/image-1",
+        "image/png"
+      );
 
-    expect(url.searchParams.get("X-Amz-Signature"))
-      .toBeTruthy();
-  });
+      const changedId = sign(
+        "lab6-exercise1/user-1/image-2",
+        "image/png"
+      );
 
-  it("cryptographically binds content type and length", async () => {
-    const url = await generateUrl();
+      const changedType = sign(
+        "lab6-exercise1/user-1/image-1",
+        "image/jpeg"
+      );
 
-    const headers = url.searchParams
-      .get("X-Amz-SignedHeaders")
-      ?.split(";");
+      expect(original.fields.signature)
+        .not.toBe(changedId.fields.signature);
 
-    expect(headers).toContain("content-type");
-    expect(headers).toContain("content-length");
+      expect(original.fields.signature)
+        .not.toBe(changedType.fields.signature);
+    } finally {
+      clock.mockRestore();
+    }
   });
 });

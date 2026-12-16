@@ -13,7 +13,7 @@ function read(path: string): string {
   return readFileSync(fullPath, "utf8").replace(/^\uFEFF/, "");
 }
 
-describe("Exercise 1 - Architecture Contracts", () => {
+describe("Homework 1 - Architecture Contracts", () => {
   it("uses Express 5 and Mongoose 8", () => {
     const pkg = JSON.parse(read("package.json"));
 
@@ -39,12 +39,26 @@ describe("Exercise 1 - Architecture Contracts", () => {
     expect(dependencies).not.toHaveProperty("multer-gridfs-storage");
   });
 
-  it("uses AWS S3 Presigned PUT architecture", () => {
-    const source = read("server/src/storage.ts");
+  it("uses Cloudinary-only signed direct upload", () => {
+    const pkg = JSON.parse(read("package.json"));
 
-    expect(source).toContain("PutObjectCommand");
-    expect(source).toContain("getSignedUrl");
-    expect(source).toContain("ContentType");
+    expect(pkg.dependencies).toHaveProperty("cloudinary");
+    expect(pkg.dependencies)
+      .not.toHaveProperty("@aws-sdk/client-s3");
+    expect(pkg.dependencies)
+      .not.toHaveProperty("@aws-sdk/s3-request-presigner");
+
+    const provider = read("server/src/cloudinary.ts");
+    const client = read("client/src/upload.ts");
+    const entry = read("server/src/index.ts");
+
+    expect(provider).toContain("api_sign_request");
+    expect(provider).toContain('overwrite: "false"');
+    expect(client).toContain("new FormData()");
+    expect(client).toContain("XMLHttpRequest");
+    expect(entry).toContain("createCloudinaryProvider");
+    expect(entry).not.toContain("S3Client");
+    expect(client).not.toContain('method: "PUT"');
   });
 
   it("does not use deprecated Mongoose connection options", () => {
@@ -55,18 +69,21 @@ describe("Exercise 1 - Architecture Contracts", () => {
     expect(source).not.toContain("useUnifiedTopology");
   });
 
-  it("keeps storage configuration on the backend", () => {
+  it("keeps Cloudinary and Pusher secrets on the backend", () => {
     const backend = read("server/.env.example");
     const frontend = read("client/.env.example");
 
-    expect(backend).toContain("AWS_REGION=");
-    expect(backend).toContain("AWS_ACCESS_KEY_ID=");
-    expect(backend).toContain("AWS_SECRET_ACCESS_KEY=");
-    expect(backend).toContain("S3_BUCKET=");
-    expect(backend).toContain("CDN_BASE_URL=");
+    expect(backend).toContain("CLOUDINARY_CLOUD_NAME=");
+    expect(backend).toContain("CLOUDINARY_API_KEY=");
+    expect(backend).toContain("CLOUDINARY_API_SECRET=");
+    expect(backend).toContain("PUSHER_SECRET=");
+
+    expect(backend).not.toMatch(
+      /AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|S3_BUCKET/
+    );
 
     expect(frontend).not.toMatch(
-      /AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|PRIVATE_KEY/
+      /CLOUDINARY_API_SECRET|PUSHER_SECRET|PRIVATE_KEY|AWS_SECRET_ACCESS_KEY/
     );
   });
 });

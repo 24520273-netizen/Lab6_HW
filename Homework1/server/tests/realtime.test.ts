@@ -49,7 +49,6 @@ function setup() {
 
     verifyToken: async () => "user-1",
 
-    cdnBaseUrl: "https://res.cloudinary.com/test",
 
     tickets: {
       async create(ticket) {

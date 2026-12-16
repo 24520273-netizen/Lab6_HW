@@ -1,6 +1,6 @@
 ﻿import { test, expect } from "@playwright/test";
 
-test("Direct upload sends binary to storage and metadata to API", async ({ page }) => {
+test("Cloudinary signed direct upload and post creation", async ({ page }) => {
   const calls: string[] = [];
   const errors: string[] = [];
 
@@ -8,6 +8,12 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRuoAAAAASUVORK5CYII=",
     "base64"
   );
+
+  const uploadUrl =
+    "https://api.cloudinary.com/v1_1/test/image/upload";
+
+  const mediaUrl =
+    "https://cdn.example.test/image.png";
 
   page.on("pageerror", error => {
     errors.push(error.message);
@@ -23,6 +29,8 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
     calls.push("sign");
 
     expect(route.request().method()).toBe("POST");
+    expect(route.request().headers()["authorization"])
+      .toMatch(/^Bearer /);
 
     expect(route.request().postDataJSON()).toEqual({
       contentType: "image/png",
@@ -32,26 +40,66 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
     await route.fulfill({
       json: {
         uploadId: "upload-1",
-        uploadUrl: "http://127.0.0.1:5173/mock-storage/upload",
-        mediaUrl: "https://cdn.example.test/image.png",
-        requiredHeaders: {
-          "Content-Type": "image/png"
+        uploadMethod: "POST",
+        uploadUrl,
+        fields: {
+          api_key: "mock-key",
+          timestamp: "1800000000",
+          signature: "mock-signature",
+          public_id: "test/image",
+          overwrite: "false",
+          allowed_formats: "png",
+          type: "authenticated"
         },
-        expiresIn: 300
+        signatureExpiresIn: 3600,
+        ticketExpiresIn: 300
       }
     });
   });
 
-  await page.route("**/mock-storage/upload", async route => {
+  await page.route(uploadUrl, async route => {
+    const request = route.request();
+
+    const corsHeaders = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-headers": "content-type"
+    };
+
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({
+        status: 204,
+        headers: corsHeaders
+      });
+      return;
+    }
+
     calls.push("upload");
 
-    expect(route.request().method()).toBe("PUT");
-    expect(route.request().postDataBuffer()).toEqual(image);
+    expect(request.method()).toBe("POST");
 
-    expect(route.request().headers()["content-type"])
-      .toBe("image/png");
+    expect(request.headers()["content-type"])
+      .toMatch(/^multipart\/form-data;.*boundary=/);
 
-    await route.fulfill({ status: 200 });
+    expect(request.headers()["authorization"])
+      .toBeUndefined();
+
+    const body = request.postDataBuffer();
+
+    expect(body).not.toBeNull();
+    expect(body?.includes(image)).toBe(true);
+    expect(body?.toString()).toContain('name="signature"');
+    expect(body?.toString()).toContain("mock-signature");
+    expect(body?.toString()).toContain('name="file"');
+
+    await route.fulfill({
+      status: 200,
+      headers: corsHeaders,
+      json: {
+        public_id: "test/image",
+        secure_url: mediaUrl
+      }
+    });
   });
 
   await page.route("**/api/v2/posts", async route => {
@@ -63,11 +111,12 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
     calls.push("create-post");
 
     expect(route.request().method()).toBe("POST");
+    expect(route.request().headers()["authorization"])
+      .toMatch(/^Bearer /);
 
     expect(route.request().postDataJSON()).toEqual({
       uploadId: "upload-1",
-      mediaUrl: "https://cdn.example.test/image.png",
-      caption: "Exercise 1 E2E"
+      caption: "Homework 1 E2E"
     });
 
     await route.fulfill({
@@ -77,13 +126,13 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
         authorUid: "mock-user",
         createdAt: "2026-12-16T04:00:00.000Z",
         updatedAt: "2026-12-16T04:00:00.000Z",
-        mediaUrl: "https://cdn.example.test/image.png",
-        caption: "Exercise 1 E2E"
+        mediaUrl,
+        caption: "Homework 1 E2E"
       }
     });
   });
 
-  await page.route("https://cdn.example.test/image.png", route =>
+  await page.route(mediaUrl, route =>
     route.fulfill({
       status: 200,
       contentType: "image/png",
@@ -102,7 +151,7 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
     buffer: image
   });
 
-  await page.getByLabel("Caption").fill("Exercise 1 E2E");
+  await page.getByLabel("Caption").fill("Homework 1 E2E");
 
   await page.getByRole("button", { name: "Publish" }).click();
 
@@ -110,10 +159,16 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
     page.getByText("Post published successfully.", { exact: true })
   ).toBeVisible();
 
+  const feed = page.getByRole("region", {
+    name: "Social Evidence Feed"
+  });
+
   await expect(
-    page.locator("article").getByText("Exercise 1 E2E", { exact: true })
-  )
-    .toBeVisible();
+    feed.getByRole("article")
+      .getByText("Homework 1 E2E", { exact: true })
+  ).toBeVisible();
+
+  await expect(feed.getByRole("article")).toHaveCount(1);
 
   expect(calls).toEqual([
     "sign",
@@ -123,4 +178,3 @@ test("Direct upload sends binary to storage and metadata to API", async ({ page 
 
   expect(errors).toEqual([]);
 });
-

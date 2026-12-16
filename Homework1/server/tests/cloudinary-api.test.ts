@@ -36,7 +36,6 @@ function setup() {
       return token;
     },
 
-    cdnBaseUrl: "https://res.cloudinary.com/test",
 
     tickets: {
       async create(ticket) {
@@ -286,5 +285,129 @@ describe("Homework 1 - Cloudinary Security", () => {
       .expect(403);
 
     expect(cloudinary.verify).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Homework 1 - Additional API Security", () => {
+  it.each([
+    { contentType: "image/gif", size: 1024 },
+    { contentType: "application/pdf", size: 1024 },
+    { contentType: "image/png", size: 0 },
+    { contentType: "image/png", size: -1 },
+    { contentType: "image/png", size: 1.5 },
+    { contentType: "image/png", size: 5242881 },
+    { contentType: "image/png" },
+    { contentType: "image/png", size: 1024, extra: true }
+  ])("rejects invalid signing metadata: %j", async input => {
+    const { app, cloudinary } = setup();
+
+    await request(app)
+      .post("/api/v2/media/sign")
+      .set("Authorization", "Bearer user-1")
+      .send(input)
+      .expect(400);
+
+    expect(cloudinary.sign).not.toHaveBeenCalled();
+  });
+
+  it("handles signing failures without exposing internal details", async () => {
+    const { app, cloudinary } = setup();
+
+    cloudinary.sign.mockImplementationOnce(() => {
+      throw new Error("Internal storage failure");
+    });
+
+    const response = await request(app)
+      .post("/api/v2/media/sign")
+      .set("Authorization", "Bearer user-1")
+      .send({ contentType: "image/png", size: 1024 })
+      .expect(500);
+
+    expect(response.text)
+      .not.toContain("Internal storage failure");
+  });
+
+  it("rejects missing or invalid uploaded assets", async () => {
+    const { app, sign, cloudinary } = setup();
+    const signed = await sign();
+
+    cloudinary.verify.mockResolvedValueOnce(null);
+
+    await request(app)
+      .post("/api/v2/posts")
+      .set("Authorization", "Bearer user-1")
+      .send({
+        uploadId: signed.body.uploadId,
+        caption: "Invalid asset"
+      })
+      .expect(422);
+  });
+
+  it.each([
+    { caption: 123 },
+    { caption: "Missing upload ID" },
+    { uploadId: "invalid", caption: "Test" }
+  ])("rejects invalid post metadata: %j", async input => {
+    const { app, cloudinary } = setup();
+
+    await request(app)
+      .post("/api/v2/posts")
+      .set("Authorization", "Bearer user-1")
+      .send(input)
+      .expect(400);
+
+    expect(cloudinary.verify).not.toHaveBeenCalled();
+  });
+});
+
+describe("Homework 1 - Upload Ticket Contract", () => {
+  it.each([
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ])("accepts supported format: %s", async contentType => {
+    const { app, cloudinary } = setup();
+
+    await request(app)
+      .post("/api/v2/media/sign")
+      .set("Authorization", "Bearer user-1")
+      .send({
+        contentType,
+        size: 1024
+      })
+      .expect(200);
+
+    expect(cloudinary.sign).toHaveBeenCalledWith(
+      expect.stringMatching(/^lab6-exercise1\//),
+      contentType
+    );
+  });
+
+  it("binds the ticket to its owner and limits its lifetime", async () => {
+    const { app, sign, cloudinary } = setup();
+
+    const before = Date.now();
+    const signed = await sign();
+    const after = Date.now();
+
+    await request(app)
+      .post("/api/v2/posts")
+      .set("Authorization", "Bearer user-1")
+      .send({
+        uploadId: signed.body.uploadId,
+        caption: "Verified ticket"
+      })
+      .expect(201);
+
+    const ticket = cloudinary.verify.mock.calls[0][0];
+
+    expect(ticket.authorUid).toBe("user-1");
+    expect(ticket.uploadId).toBe(signed.body.uploadId);
+    expect(ticket.expiresAt).toBeGreaterThanOrEqual(
+      before + 300000
+    );
+    expect(ticket.expiresAt).toBeLessThanOrEqual(
+      after + 300000
+    );
   });
 });

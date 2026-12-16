@@ -3,12 +3,13 @@ import { publishPost } from "../src/upload";
 
 const signed = {
   uploadId: "upload-1",
-  uploadUrl: "https://storage.example.test/upload",
-  mediaUrl: "https://cdn.example.test/image.png",
-  requiredHeaders: {
-    "Content-Type": "image/png"
+  uploadMethod: "POST",
+  uploadUrl: "https://api.cloudinary.com/v1_1/test/image/upload",
+  fields: {
+    signature: "test-signature"
   },
-  expiresIn: 300
+  signatureExpiresIn: 3600,
+  ticketExpiresIn: 300
 };
 
 const post = {
@@ -16,7 +17,7 @@ const post = {
   updatedAt: "2026-12-16T04:00:00.000Z",
   _id: "post-1",
   authorUid: "user-1",
-  mediaUrl: signed.mediaUrl,
+  mediaUrl: "https://res.cloudinary.com/test/image.png",
   caption: "Hello Lab 6"
 };
 
@@ -45,7 +46,7 @@ function setup() {
   return { file, input, fetcher };
 }
 
-describe("Exercise 1 - Direct Upload Client", () => {
+describe("Homework 1 - Direct Upload Client", () => {
   it("requests signing, uploads directly and saves metadata", async () => {
     const { file, input, fetcher } = setup();
 
@@ -75,11 +76,10 @@ describe("Exercise 1 - Direct Upload Client", () => {
     const [storageUrl, storageOptions] = fetcher.mock.calls[1];
 
     expect(storageUrl).toBe(signed.uploadUrl);
-    expect(storageOptions?.method).toBe("PUT");
-    expect(storageOptions?.body).toBe(file);
+    expect(storageOptions?.method).toBe("POST");
+    expect(storageOptions?.body).toBeInstanceOf(FormData);
 
-    expect(new Headers(storageOptions?.headers).get("Content-Type"))
-      .toBe("image/png");
+    expect(new Headers(storageOptions?.headers).has("Content-Type")).toBe(false);
 
     expect(new Headers(storageOptions?.headers).has("Authorization"))
       .toBe(false);
@@ -94,7 +94,6 @@ describe("Exercise 1 - Direct Upload Client", () => {
 
     expect(JSON.parse(String(postOptions?.body))).toEqual({
       uploadId: signed.uploadId,
-      mediaUrl: signed.mediaUrl,
       caption: input.caption
     });
   });
@@ -140,4 +139,23 @@ describe("Exercise 1 - Direct Upload Client", () => {
 
     expect(fetcher).toHaveBeenCalledTimes(3);
   });
+});
+
+it("rejects legacy S3 signing responses", async () => {
+  const { input, fetcher } = setup();
+
+  fetcher.mockResolvedValueOnce(jsonResponse({
+    uploadId: "legacy-upload",
+    uploadUrl: "https://storage.example.test/upload",
+    mediaUrl: "https://cdn.example.test/image.png",
+    requiredHeaders: {
+      "Content-Type": "image/png"
+    },
+    expiresIn: 300
+  }));
+
+  await expect(publishPost(input, fetcher))
+    .rejects.toThrow();
+
+  expect(fetcher).toHaveBeenCalledTimes(1);
 });

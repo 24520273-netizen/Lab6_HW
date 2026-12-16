@@ -9,23 +9,20 @@ import { z } from "zod";
 
 import {
   MAX_FILE_SIZE,
-  SIGNED_URL_TTL,
   CLOUDINARY_SIGNATURE_TTL,
   UPLOAD_TICKET_TTL
 } from "./media.js";
 
 import type {
   AppDependencies,
-  UploadTicket,
   ImageType
 } from "./media.js";
 
 import type { CloudinaryPort } from "./cloudinary.js";
 import type { PostRecord } from "./media.js";
 
-type RuntimeDependencies = Omit<AppDependencies, "storage"> & {
-  storage?: AppDependencies["storage"];
-  cloudinary?: CloudinaryPort;
+type RuntimeDependencies = AppDependencies & {
+  cloudinary: CloudinaryPort;
   publishPostCreated?: (post: PostRecord) => Promise<void>;
 };
 
@@ -46,18 +43,6 @@ const signSchema = z.object({
   ]),
   size: z.number().int().positive().max(MAX_FILE_SIZE)
 }).strict();
-
-const postSchema = z.object({
-  uploadId: z.string().uuid(),
-  mediaUrl: z.string().url().max(2048),
-  caption: z.string().trim().max(500)
-}).strict();
-
-const extensions: Record<ImageType, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp"
-};
 
 function matchesMagicBytes(
   bytes: Uint8Array,
@@ -141,129 +126,40 @@ export function createApp(deps: RuntimeDependencies) {
       .update(authorUid)
       .digest("hex");
 
-    if (deps.cloudinary) {
-      const publicId =
-        `lab6-exercise1/${ownerKey}/${uploadId}`;
+    const publicId =
+      `lab6-exercise1/${ownerKey}/${uploadId}`;
 
-      const signed = deps.cloudinary.sign(
-        publicId,
-        contentType
-      );
+    const signed = deps.cloudinary.sign(
+      publicId,
+      contentType
+    );
 
-      await deps.tickets.create({
-        uploadId,
-        authorUid,
-        stagingKey: publicId,
-        deliveryKey: publicId,
-        mediaUrl: `urn:cloudinary:${publicId}`,
-        contentType,
-        size,
-        expiresAt: Date.now() + UPLOAD_TICKET_TTL * 1000
-      });
-
-      res.status(200).json({
-        uploadId,
-        ...signed,
-        signatureExpiresIn: CLOUDINARY_SIGNATURE_TTL,
-        ticketExpiresIn: UPLOAD_TICKET_TTL
-      });
-
-      return;
-    }
-
-    if (!deps.storage) {
-      throw new HttpError(500, "Storage is not configured");
-    }
-
-    const extension = extensions[contentType];
-
-    const stagingKey =
-      `staging/${ownerKey}/${uploadId}.${extension}`;
-
-    const deliveryKey =
-      `media/${ownerKey}/${uploadId}.${extension}`;
-
-    const cdnBaseUrl = deps.cdnBaseUrl.replace(/\/+$/, "");
-
-    const mediaUrl = `${cdnBaseUrl}/${deliveryKey}`;
-
-    const ticket: UploadTicket = {
+    await deps.tickets.create({
       uploadId,
       authorUid,
-      stagingKey,
-      deliveryKey,
-      mediaUrl,
+      stagingKey: publicId,
+      deliveryKey: publicId,
+      mediaUrl: `urn:cloudinary:${publicId}`,
       contentType,
       size,
-      expiresAt: Date.now() + SIGNED_URL_TTL * 1000
-    };
-
-    const uploadUrl = await deps.storage.signPut({
-      key: stagingKey,
-      contentType,
-      size,
-      expiresIn: SIGNED_URL_TTL
+      expiresAt: Date.now() + UPLOAD_TICKET_TTL * 1000
     });
-
-    await deps.tickets.create(ticket);
 
     res.status(200).json({
       uploadId,
-      uploadUrl,
-      mediaUrl,
-      requiredHeaders: {
-        "Content-Type": contentType
-      },
-      expiresIn: SIGNED_URL_TTL
+      ...signed,
+      signatureExpiresIn: CLOUDINARY_SIGNATURE_TTL,
+      ticketExpiresIn: UPLOAD_TICKET_TTL
     });
   });
 
   // Verify uploaded media and create a post.
   app.post("/api/v2/posts", async (req, res) => {
     const authorUid = await authenticate(req, deps);
-    if (deps.cloudinary) {
-      const input = z.object({
-        uploadId: z.string().uuid(),
-        caption: z.string().trim().max(500)
-      }).strict().parse(req.body);
-
-      const ticket = await deps.tickets.claim(
-        input.uploadId,
-        authorUid
-      );
-
-      if (!ticket) {
-        throw new HttpError(
-          403,
-          "Invalid, expired or consumed upload ticket"
-        );
-      }
-
-      const image = await deps.cloudinary.verify(ticket);
-
-      if (
-        !image ||
-        !matchesMagicBytes(image.prefix, ticket.contentType)
-      ) {
-        throw new HttpError(422, "Invalid uploaded image");
-      }
-
-      const post = await deps.posts.create({
-        authorUid,
-        mediaUrl: image.mediaUrl,
-        caption: input.caption
-      });
-
-      await broadcastPost(post);
-      res.status(201).json(post);
-      return;
-    }
-
-    if (!deps.storage) {
-      throw new HttpError(500, "Storage is not configured");
-    }
-
-    const input = postSchema.parse(req.body);
+    const input = z.object({
+      uploadId: z.string().uuid(),
+      caption: z.string().trim().max(500)
+    }).strict().parse(req.body);
 
     const ticket = await deps.tickets.claim(
       input.uploadId,
@@ -277,58 +173,18 @@ export function createApp(deps: RuntimeDependencies) {
       );
     }
 
-    if (ticket.mediaUrl !== input.mediaUrl) {
-      throw new HttpError(400, "Invalid media URL");
-    }
-
-    const object = await deps.storage.inspect(
-      ticket.stagingKey
-    );
+    const image = await deps.cloudinary.verify(ticket);
 
     if (
-      !Number.isInteger(object.size) ||
-      object.size <= 0 ||
-      object.size > MAX_FILE_SIZE ||
-      object.size !== ticket.size ||
-      object.contentType !== ticket.contentType
+      !image ||
+      !matchesMagicBytes(image.prefix, ticket.contentType)
     ) {
-      throw new HttpError(
-        422,
-        "Uploaded object metadata is invalid"
-      );
+      throw new HttpError(422, "Invalid uploaded image");
     }
-
-    if (
-      !object.versionId ||
-      object.versionId === "null"
-    ) {
-      throw new HttpError(
-        422,
-        "Storage versioning is required"
-      );
-    }
-
-    const bytes = await deps.storage.readPrefix(
-      ticket.stagingKey,
-      object.versionId
-    );
-
-    if (!matchesMagicBytes(bytes, ticket.contentType)) {
-      throw new HttpError(
-        422,
-        "Invalid image signature"
-      );
-    }
-
-    await deps.storage.publish(
-      ticket.stagingKey,
-      object.versionId,
-      ticket.deliveryKey
-    );
 
     const post = await deps.posts.create({
       authorUid,
-      mediaUrl: ticket.mediaUrl,
+      mediaUrl: image.mediaUrl,
       caption: input.caption
     });
 
