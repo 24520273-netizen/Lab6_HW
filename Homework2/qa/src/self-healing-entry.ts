@@ -50,10 +50,14 @@ try {
   });
 
   demo = await startDemoServer(root, 0);
-  mcp = await startHttpTransport(root, 0);
+
 
   const demoPort =
     (demo.address() as AddressInfo).port;
+
+  mcp = await startHttpTransport(root, 0, {
+    auditOrigin: `http://127.0.0.1:${demoPort}`
+  });
 
   const mcpPort =
     (mcp.address() as AddressInfo).port;
@@ -86,6 +90,8 @@ try {
 
       console.log("\n--- PROPOSED REPAIR ---");
       console.log(request.patch.after);
+      console.log("\n=== UNIFIED DIFF ===");
+      console.log(request.patch.diff);
 
       console.log(
         "\nExpires:", new Date(request.expiresAt).toISOString()
@@ -119,6 +125,8 @@ try {
   console.log("\n=== FINAL RESULT ===");
   console.log("Status:", result.status);
   console.log("Agent steps:", result.steps);
+  console.log("Violations before:", result.violationsBefore);
+  console.log("Violations after:", result.violationsAfter);
 
   console.log(
     "Original repository demo remains unchanged."
@@ -143,3 +151,4 @@ try {
     });
   }
 }
+

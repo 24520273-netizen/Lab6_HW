@@ -6,30 +6,26 @@
 import {
   emptyInputSchema,
   pathInputSchema,
-  listOutputSchema,
-  sourceOutputSchema,
-  auditOutputSchema,
-  patchOutputSchema
+  routeAuditInputSchema,
+  routeAuditOutputSchema,
+  secretScanOutputSchema,
+  accessibilityProposalSchema
 } from "../../server/src/tools/schemas.js";
 
 import type { McpCaller } from "./qa-agent.js";
 
 const contracts = {
-  list_files: {
+  scan_env_secrets: {
     input: emptyInputSchema,
-    output: listOutputSchema
-  },
-  read_source: {
-    input: pathInputSchema,
-    output: sourceOutputSchema
+    output: secretScanOutputSchema
   },
   audit_wcag_route: {
-    input: pathInputSchema,
-    output: auditOutputSchema
+    input: routeAuditInputSchema,
+    output: routeAuditOutputSchema
   },
-  propose_patch: {
+  propose_a11y_patch: {
     input: pathInputSchema,
-    output: patchOutputSchema
+    output: accessibilityProposalSchema
   }
 };
 
@@ -104,3 +100,4 @@ export async function connectDeveloperMcp(
     close: () => client.close()
   };
 }
+

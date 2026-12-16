@@ -42,7 +42,7 @@ export async function dispatchGeminiCall(
   },
   mcp: McpCaller
 ) {
-  if (call.name !== "list_files") {
+  if (call.name !== "scan_env_secrets") {
     throw new Error("Gemini tool not allowed");
   }
 
@@ -50,7 +50,7 @@ export async function dispatchGeminiCall(
     call.args ?? {}
   );
 
-  return mcp("list_files", args);
+  return mcp("scan_env_secrets", args);
 }
 
 export async function runNativeGeminiProbe(
@@ -60,15 +60,15 @@ export async function runNativeGeminiProbe(
 ) {
   const response = await native.models.generateContent({
     model: modelId,
-    contents: "Call list_files to inspect the demo.",
+    contents: "Call scan_env_secrets to inspect the workspace for exposed secrets.",
     config: {
       automaticFunctionCalling: {
         disable: true
       },
       tools: [{
         functionDeclarations: [{
-          name: "list_files",
-          description: "List approved demo files.",
+          name: "scan_env_secrets",
+          description: "Scan the approved workspace for masked secret findings.",
           parametersJsonSchema: {
             type: "object",
             properties: {},
@@ -79,7 +79,7 @@ export async function runNativeGeminiProbe(
       toolConfig: {
         functionCallingConfig: {
           mode: FunctionCallingConfigMode.ANY,
-          allowedFunctionNames: ["list_files"]
+          allowedFunctionNames: ["scan_env_secrets"]
         }
       }
     }
@@ -93,3 +93,4 @@ export async function runNativeGeminiProbe(
 
   return dispatchGeminiCall(calls[0], mcp);
 }
+

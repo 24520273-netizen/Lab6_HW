@@ -233,3 +233,13 @@ not newly introduced AI implementation failures.
 - Full regression: 80/80 Vitest tests passed.
 - TypeScript, ESLint and build: PASS.
 - Status: Fixed.
+
+## HW2-A04 - Duplicate Import During Agent Migration
+
+- Observation: Vitest could not collect QA Agent tests.
+- Error: createAccessibilityProposal was declared twice.
+- Cause: Duplicate import insertion during AI-assisted test migration.
+- Correction: Removed the duplicated import.
+- Verification: TypeScript passed and all 7 QA Agent tests passed after implementation.
+- Final regression: 124/124 Vitest tests and 2/2 Playwright E2E tests passed.
+- Status: Resolved.

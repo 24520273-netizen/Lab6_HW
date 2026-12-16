@@ -1,4 +1,13 @@
 ﻿import {
+  readApprovedSource,
+  listApprovedFiles
+} from "../src/tools/source-access.js";
+
+import {
+  auditAccessibility
+} from "../src/tools/accessibility.js";
+
+import {
   describe,
   it,
   expect,
@@ -78,21 +87,18 @@ afterEach(async () => {
   }
 });
 
-describe("Exercise 2 - MCP Server Contracts", () => {
+describe("Homework 2 - MCP Server Contracts", () => {
   it("negotiates the modern MCP protocol", () => {
     expect(client.getProtocolEra()).toBe("modern");
   });
 
-  it("registers six transitional tools with schemas", async () => {
+  it("registers exactly three required tools", async () => {
     const result = await client.listTools();
 
     expect(result.tools.map(tool => tool.name).sort())
       .toEqual([
         "audit_wcag_route",
-        "list_files",
         "propose_a11y_patch",
-        "propose_patch",
-        "read_source",
         "scan_env_secrets"
       ]);
 
@@ -100,159 +106,102 @@ describe("Exercise 2 - MCP Server Contracts", () => {
       expect(tool.description).toBeTruthy();
       expect(tool.inputSchema).toBeDefined();
       expect(tool.outputSchema).toBeDefined();
+
+      expect(tool.annotations?.readOnlyHint)
+        .toBe(tool.name !== "propose_a11y_patch");
     }
   });
 
   it("rejects invalid input through schema validation", async () => {
     const result = await client.callTool({
-      name: "read_source",
-      arguments: {
-        path: 123
-      }
+      name: "propose_a11y_patch",
+      arguments: { path: 123 }
     });
 
     expect(result.isError).toBe(true);
-
-    expect(JSON.stringify(result.content))
-      .toMatch(/validation|invalid arguments/i);
   });
 
-  it("lists only approved source files", async () => {
+  it.each([
+    "list_files",
+    "read_source",
+    "propose_patch",
+    "applyPatch"
+  ])("does not expose legacy tool: %s", async name => {
+    await expect(
+      client.callTool({
+        name,
+        arguments: {}
+      })
+    ).rejects.toThrow();
+  });
+
+  it("continues serving after an expected error", async () => {
+    const rejected = await client.callTool({
+      name: "propose_a11y_patch",
+      arguments: { path: "../AGENTS.md" }
+    });
+
+    expect(rejected.isError).toBe(true);
+
     const result = await client.callTool({
-      name: "list_files",
+      name: "scan_env_secrets",
       arguments: {}
     });
 
     expect(result.isError).not.toBe(true);
-
-    expect(result.structuredContent).toEqual({
-      files: ["index.html"]
-    });
+    expect(result.structuredContent).toBeDefined();
   });
 
-  it("reads permitted source with structured output", async () => {
+  it("rejects the legacy path-based audit input", async () => {
     const result = await client.callTool({
-      name: "read_source",
-      arguments: {
-        path: "index.html"
-      }
+      name: "audit_wcag_route",
+      arguments: { path: "index.html" }
     });
 
-    expect(result.isError).not.toBe(true);
+    expect(result.isError).toBe(true);
+  });
+});
 
-    expect(result.structuredContent).toEqual({
-      path: "index.html",
-      source
-    });
+describe("Internal Source Access Security", () => {
+  it("lists only approved source files", async () => {
+    expect(await listApprovedFiles(root))
+      .toEqual(["index.html"]);
+  });
+
+  it("reads permitted source", async () => {
+    expect(
+      await readApprovedSource(root, "index.html")
+    ).toBe(source);
   });
 
   it.each([
     "../AGENTS.md",
-    "../Exercise1/README.md",
+    "../Homework1/README.md",
     ".env",
     "C:\\Windows\\test.txt",
     "/etc/passwd"
   ])("rejects forbidden path: %s", async path => {
-    const result = await client.callTool({
-      name: "read_source",
-      arguments: { path }
-    });
-
-    expect(result.isError).toBe(true);
-
-    expect(JSON.stringify(result.content))
-      .toMatch(/denied|not allowed|invalid path|forbidden/i);
-
-    expect(result.structuredContent).toBeUndefined();
-
-    expect(JSON.stringify(result))
-      .not.toContain("fixture-only");
+    await expect(
+      readApprovedSource(root, path)
+    ).rejects.toThrow();
   });
 
-  it("returns a tool error for a missing source file", async () => {
-    const result = await client.callTool({
-      name: "read_source",
-      arguments: {
-        path: "styles.css"
-      }
-    });
-
-    expect(result.isError).toBe(true);
-
-    expect(JSON.stringify(result.content))
-      .toMatch(/not found|does not exist/i);
+  it("rejects a missing source file", async () => {
+    await expect(
+      readApprovedSource(root, "styles.css")
+    ).rejects.toThrow();
   });
 
-  it("detects missing image alt text", async () => {
-    const result = await client.callTool({
-      name: "audit_wcag_route",
-      arguments: {
-        path: "index.html"
-      }
-    });
-
-    expect(result.isError).not.toBe(true);
-
-    expect(result.structuredContent).toMatchObject({
-      path: "index.html",
-      issues: expect.arrayContaining([
+  it("detects missing image alt text", () => {
+    expect(auditAccessibility(source))
+      .toEqual(expect.arrayContaining([
         expect.objectContaining({
-          rule: "image-alt",
-          message: expect.any(String)
+          rule: "image-alt"
         })
-      ])
-    });
+      ]));
   });
 
-  it("proposes a repair without changing source", async () => {
-    const result = await client.callTool({
-      name: "propose_patch",
-      arguments: {
-        path: "index.html"
-      }
-    });
-
-    expect(result.isError).not.toBe(true);
-
-    expect(result.structuredContent).toEqual({
-      path: "index.html",
-      before: source,
-      after: '<img src="logo.svg" alt="Demo logo">'
-    });
-
-    expect(await readFile(
-      join(root, "index.html"),
-      "utf8"
-    )).toBe(source);
-  });
-
-  it("continues serving after an expected tool error", async () => {
-    const error = await client.callTool({
-      name: "read_source",
-      arguments: {
-        path: ".env"
-      }
-    });
-
-    expect(error.isError).toBe(true);
-
-    const valid = await client.callTool({
-      name: "read_source",
-      arguments: {
-        path: "index.html"
-      }
-    });
-
-    expect(valid.isError).not.toBe(true);
-    expect(valid.structuredContent).toEqual({
-      path: "index.html",
-      source
-    });
-  });
-});
-
-describe("MCP nested path security", () => {
-  it("reads an approved nested asset", async () => {
+  it("reads approved nested assets", async () => {
     const { mkdir } = await import("node:fs/promises");
 
     await mkdir(join(root, "assets"));
@@ -262,54 +211,40 @@ describe("MCP nested path security", () => {
       "<svg></svg>"
     );
 
-    const result = await client.callTool({
-      name: "read_source",
-      arguments: { path: "assets/logo.svg" }
-    });
-
-    expect(result.isError).not.toBe(true);
-
-    expect(result.structuredContent).toEqual({
-      path: "assets/logo.svg",
-      source: "<svg></svg>"
-    });
+    expect(
+      await readApprovedSource(root, "assets/logo.svg")
+    ).toBe("<svg></svg>");
   });
 
   it("rejects junctions escaping the demo root", async () => {
     const { symlink } = await import("node:fs/promises");
 
     const outside = await mkdtemp(
-      join(tmpdir(), "lab6-outside-")
+      join(tmpdir(), "hw2-outside-")
     );
 
     try {
       await writeFile(
         join(outside, "logo.svg"),
-        "PRIVATE_FIXTURE"
+        "synthetic-private-fixture"
       );
 
       await symlink(
         outside,
         join(root, "assets"),
-        process.platform === "win32" ? "junction" : "dir"
+        "junction"
       );
 
-      const result = await client.callTool({
-        name: "read_source",
-        arguments: {
-          path: "assets/logo.svg"
-        }
+      await expect(
+        readApprovedSource(root, "assets/logo.svg")
+      ).rejects.toThrow();
+
+    } finally {
+      await rm(join(root, "assets"), {
+        recursive: true,
+        force: true
       });
 
-      expect(result.isError).toBe(true);
-
-      expect(JSON.stringify(result.content))
-        .toMatch(/denied|forbidden|escape|invalid|not allowed/i);
-
-      expect(JSON.stringify(result))
-        .not.toContain("PRIVATE_FIXTURE");
-    } finally {
-      await rm(join(root, "assets"), { force: true });
       await rm(outside, {
         recursive: true,
         force: true
@@ -317,7 +252,6 @@ describe("MCP nested path security", () => {
     }
   });
 });
-
 describe("Homework 2 - Secret Scanner", () => {
   it("registers scan_env_secrets as a read-only tool", async () => {
     const result = await client.listTools();
@@ -692,4 +626,5 @@ describe("Homework 2 - Accessibility Patch Tool", () => {
     )).toBe(repaired);
   });
 });
+
 

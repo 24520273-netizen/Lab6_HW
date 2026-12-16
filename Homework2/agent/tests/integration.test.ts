@@ -52,20 +52,31 @@ describe("Gemini and MCP integration", () => {
       expect(connection.protocol).toBe("modern");
 
       expect(
-        await connection.call("list_files", {})
-      ).toEqual({
-        files: ["index.html"]
+        await connection.call("scan_env_secrets", {})
+      ).toMatchObject({
+        findings: []
       });
 
       expect(
-        await connection.call("read_source", {
+        await connection.call("propose_a11y_patch", {
           path: "index.html"
         })
-      ).toEqual({
+      ).toMatchObject({
         path: "index.html",
-        source
+        before: source,
+        after: '<img src="logo.svg" alt="Demo logo">',
+        diff: expect.any(String)
       });
 
+      await expect(
+        connection.call("list_files", {})
+      ).rejects.toThrow(/not allowed/i);
+
+      await expect(
+        connection.call("read_source", {
+          path: "index.html"
+        })
+      ).rejects.toThrow(/not allowed/i);
       await expect(
         connection.call("applyPatch", {})
       ).rejects.toThrow(/not allowed/i);
@@ -110,16 +121,16 @@ describe("Gemini and MCP integration", () => {
 
   it("dispatches only allowed Gemini functions", async () => {
     const mcp = vi.fn(async () => ({
-      files: ["index.html"]
+      findings: []
     }));
 
     expect(
       await dispatchGeminiCall({
-        name: "list_files",
+        name: "scan_env_secrets",
         args: {}
       }, mcp)
     ).toEqual({
-      files: ["index.html"]
+      findings: []
     });
 
     await expect(
@@ -132,3 +143,4 @@ describe("Gemini and MCP integration", () => {
     expect(mcp).toHaveBeenCalledTimes(1);
   });
 });
+

@@ -39,12 +39,16 @@ describe("Self-healing QA workflow", () => {
       const original = await readFile(file, "utf8");
 
       const demo = await startDemoServer(root, 0);
-      const mcp = await startHttpTransport(root, 0);
+      
 
       const demoPort =
         (demo.address() as AddressInfo).port;
 
-      const mcpPort =
+      const mcp = await startHttpTransport(root, 0, {
+      auditOrigin: `http://127.0.0.1:${demoPort}`
+    });
+
+    const mcpPort =
         (mcp.address() as AddressInfo).port;
 
       const connection = await connectDeveloperMcp(
@@ -82,22 +86,22 @@ describe("Self-healing QA workflow", () => {
 
         expect(approvalCount).toBe(1);
 
-        expect(calls).toEqual(
-          expect.arrayContaining([
-            "audit_wcag_route",
-            "read_source",
-            "propose_patch"
-          ])
-        );
+        expect(calls).toEqual([
+          "audit_wcag_route",
+          "propose_a11y_patch",
+          "audit_wcag_route"
+        ]);
 
         expect(result.steps)
-          .toBeLessThanOrEqual(20);
+          .toBeLessThanOrEqual(15);
 
         expect(result.before.snapshot)
           .not.toMatch(/(?:img|image)\s+"Demo logo"/);
 
         if (decision === "approve") {
           expect(result.status).toBe("repaired");
+          expect(result.violationsBefore).toBe(1);
+          expect(result.violationsAfter).toBe(0);
 
           expect(await readFile(file, "utf8"))
             .toBe(result.patch.after);
@@ -106,6 +110,8 @@ describe("Self-healing QA workflow", () => {
             .toMatch(/(?:img|image)\s+"Demo logo"/);
         } else {
           expect(result.status).toBe("denied");
+          expect(result.violationsBefore).toBe(1);
+          expect(result.violationsAfter).toBe(1);
 
           expect(await readFile(file, "utf8"))
             .toBe(original);
@@ -132,3 +138,5 @@ describe("Self-healing QA workflow", () => {
     180000
   );
 });
+
+

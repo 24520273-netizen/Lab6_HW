@@ -40,10 +40,14 @@ for (const decision of ["approve", "deny"] as const) {
     const original = await readFile(file, "utf8");
 
     const demo = await startDemoServer(root, 0);
-    const mcp = await startHttpTransport(root, 0);
+    
 
     const demoPort =
       (demo.address() as AddressInfo).port;
+
+    const mcp = await startHttpTransport(root, 0, {
+      auditOrigin: `http://127.0.0.1:${demoPort}`
+    });
 
     const mcpPort =
       (mcp.address() as AddressInfo).port;
@@ -92,12 +96,14 @@ for (const decision of ["approve", "deny"] as const) {
         }
       });
 
-      expect(result.steps).toBeLessThanOrEqual(20);
+      expect(result.steps).toBeLessThanOrEqual(15);
 
       await page.reload();
 
       if (decision === "approve") {
         expect(result.status).toBe("repaired");
+          expect(result.violationsBefore).toBe(1);
+          expect(result.violationsAfter).toBe(0);
 
         await expect(
           page.getByRole("img", { name: "Demo logo" })
@@ -108,6 +114,8 @@ for (const decision of ["approve", "deny"] as const) {
 
       } else {
         expect(result.status).toBe("denied");
+          expect(result.violationsBefore).toBe(1);
+          expect(result.violationsAfter).toBe(1);
 
         expect(await readFile(file, "utf8"))
           .toBe(original);
@@ -143,3 +151,4 @@ for (const decision of ["approve", "deny"] as const) {
     }
   });
 }
+

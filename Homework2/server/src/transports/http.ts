@@ -13,10 +13,9 @@ import {
 import { createServer } from "../server.js";
 
 export function createHttpTransport(
-  demoRoot: string
-) {
+  demoRoot: string, options: { auditOrigin?: string } = {}) {
   const handler = createMcpHandler(
-    () => createServer(demoRoot)
+    () => createServer(demoRoot, options)
   );
 
   const nodeHandler = toNodeHandler(handler);
@@ -74,9 +73,9 @@ export function createHttpTransport(
 
 export async function startHttpTransport(
   demoRoot: string,
-  port = 3002
+  port = 3002, options: { auditOrigin?: string } = {}
 ) {
-  const server = createHttpTransport(demoRoot);
+  const server = createHttpTransport(demoRoot, options);
 
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -89,3 +88,4 @@ export async function startHttpTransport(
 
   return server;
 }
+

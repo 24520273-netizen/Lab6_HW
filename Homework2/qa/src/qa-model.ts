@@ -1,8 +1,6 @@
 ﻿import { MockLanguageModelV4 } from "ai/test";
 
-import type {
-  Patch
-} from "../../agent/src/approval.js";
+
 
 const usage = {
   inputTokens: {
@@ -19,7 +17,7 @@ const usage = {
 };
 
 export function createDeterministicQaModel(
-  getPatch: () => Patch | undefined
+  url: string
 ) {
   let step = 0;
 
@@ -48,28 +46,14 @@ export function createDeterministicQaModel(
     doGenerate: async () => {
       step++;
 
-      const input = { path: "index.html" };
-
       switch (step) {
         case 1:
-          return callTool("audit_wcag_route", input);
+          return callTool("audit_wcag_route", { url });
 
         case 2:
-          return callTool("read_source", input);
-
-        case 3:
-          return callTool("propose_patch", input);
-
-        case 4: {
-          const patch = getPatch();
-
-          if (!patch) {
-            throw new Error("No verified patch");
-          }
-
-          return callTool("applyPatch", patch);
-        }
-
+          return callTool("propose_a11y_patch", {
+            path: "index.html"
+          });
         default:
           return {
             content: [{
@@ -87,3 +71,4 @@ export function createDeterministicQaModel(
     }
   });
 }
+

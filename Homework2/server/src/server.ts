@@ -1,42 +1,25 @@
-﻿import {
-  createAccessibilityProposal
-} from "./tools/a11y-patch.js";
-
-import {
-  accessibilityProposalSchema
-} from "./tools/schemas.js";
-
-import { auditRoute } from "./tools/route-audit.js";
-
-import {
-  routeAuditInputSchema,
-  routeAuditOutputSchema
-} from "./tools/schemas.js";
-
-import { scanSecrets } from "./tools/secret-scanner.js";
-import { secretScanOutputSchema } from "./tools/schemas.js";
-
-import { McpServer } from "@modelcontextprotocol/server";
+﻿import { McpServer } from "@modelcontextprotocol/server";
 
 import {
   emptyInputSchema,
   pathInputSchema,
-  listOutputSchema,
-  sourceOutputSchema,
-  auditOutputSchema,
-  patchOutputSchema
+  routeAuditInputSchema,
+  routeAuditOutputSchema,
+  secretScanOutputSchema,
+  accessibilityProposalSchema
 } from "./tools/schemas.js";
 
 import {
-  listApprovedFiles,
   readApprovedSource,
   SourceAccessError
 } from "./tools/source-access.js";
 
+import { scanSecrets } from "./tools/secret-scanner.js";
+import { auditRoute } from "./tools/route-audit.js";
+
 import {
-  auditAccessibility,
-  proposeAccessibilityPatch
-} from "./tools/accessibility.js";
+  createAccessibilityProposal
+} from "./tools/a11y-patch.js";
 
 function success<T extends Record<string, unknown>>(
   output: T
@@ -66,169 +49,21 @@ function toolError(error: unknown) {
 }
 
 export function createServer(
-  demoRoot: string, options: { auditOrigin?: string } = {}
+  demoRoot: string,
+  options: { auditOrigin?: string } = {}
 ): McpServer {
   const server = new McpServer({
     name: "lab6-developer-mcp",
     version: "1.0.0"
   });
 
-  server.registerTool(
-    "list_files",
-    {
-      description: "List approved demo source files.",
-      inputSchema: emptyInputSchema,
-      outputSchema: listOutputSchema,
-      annotations: {
-        readOnlyHint: true
-      }
-    },
-    async () => {
-      try {
-        const files =
-          await listApprovedFiles(demoRoot);
-
-        return success(
-          listOutputSchema.parse({ files })
-        );
-      } catch (error) {
-        return toolError(error);
-      }
-    }
-  );
-
-  server.registerTool(
-    "read_source",
-    {
-      description: "Read an approved demo source file.",
-      inputSchema: pathInputSchema,
-      outputSchema: sourceOutputSchema,
-      annotations: {
-        readOnlyHint: true
-      }
-    },
-    async ({ path }) => {
-      try {
-        const source =
-          await readApprovedSource(demoRoot, path);
-
-        return success(
-          sourceOutputSchema.parse({ path, source })
-        );
-      } catch (error) {
-        return toolError(error);
-      }
-    }
-  );
-
-  const auditOrigin = options.auditOrigin;
-
-  if (auditOrigin !== undefined) {
-    server.registerTool(
-      "audit_wcag_route",
-      {
-        description: "Audit a permitted local route using Playwright accessibility data.",
-        inputSchema: routeAuditInputSchema,
-        outputSchema: routeAuditOutputSchema,
-        annotations: {
-          readOnlyHint: true
-        }
-      },
-      async ({ url }) => {
-        try {
-          const result = await auditRoute(
-            url,
-            auditOrigin
-          );
-
-          return success(
-            routeAuditOutputSchema.parse(result)
-          );
-        } catch (error) {
-          return toolError(error);
-        }
-      }
-    );
-  } else {
-
-  server.registerTool(
-    "audit_wcag_route",
-    {
-      description: "Inspect basic demo accessibility issues.",
-      inputSchema: pathInputSchema,
-      outputSchema: auditOutputSchema,
-      annotations: {
-        readOnlyHint: true
-      }
-    },
-    async ({ path }) => {
-      try {
-        if (path !== "index.html") {
-          throw new SourceAccessError(
-            "Audit path not allowed",
-            "denied"
-          );
-        }
-
-        const source =
-          await readApprovedSource(demoRoot, path);
-
-        const issues = auditAccessibility(source);
-
-        return success(
-          auditOutputSchema.parse({ path, issues })
-        );
-      } catch (error) {
-        return toolError(error);
-      }
-    }
-  );
-
-
-  }
-
-  server.registerTool(
-    "propose_patch",
-    {
-      description: "Propose a repair without modifying files.",
-      inputSchema: pathInputSchema,
-      outputSchema: patchOutputSchema,
-      annotations: {
-        readOnlyHint: true
-      }
-    },
-    async ({ path }) => {
-      try {
-        if (path !== "index.html") {
-          throw new SourceAccessError(
-            "Patch path not allowed",
-            "denied"
-          );
-        }
-
-        const before =
-          await readApprovedSource(demoRoot, path);
-
-        const after =
-          proposeAccessibilityPatch(before);
-
-        return success(
-          patchOutputSchema.parse({
-            path,
-            before,
-            after
-          })
-        );
-      } catch (error) {
-        return toolError(error);
-      }
-    }
-  );
+  const auditOrigin =
+    options.auditOrigin ?? "http://127.0.0.1:5174";
 
   server.registerTool(
     "scan_env_secrets",
     {
-      description: "Scan the configured workspace for exposed secrets using AST and regex. Never disclose secret values.",
+      description: "Scan the configured workspace using AST and regex. Never disclose secret values.",
       inputSchema: emptyInputSchema,
       outputSchema: secretScanOutputSchema,
       annotations: {
@@ -237,10 +72,33 @@ export function createServer(
     },
     async () => {
       try {
-        const result = await scanSecrets(demoRoot);
-
         return success(
-          secretScanOutputSchema.parse(result)
+          secretScanOutputSchema.parse(
+            await scanSecrets(demoRoot)
+          )
+        );
+      } catch (error) {
+        return toolError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "audit_wcag_route",
+    {
+      description: "Audit a permitted local route using Playwright accessibility data.",
+      inputSchema: routeAuditInputSchema,
+      outputSchema: routeAuditOutputSchema,
+      annotations: {
+        readOnlyHint: true
+      }
+    },
+    async ({ url }) => {
+      try {
+        return success(
+          routeAuditOutputSchema.parse(
+            await auditRoute(url, auditOrigin)
+          )
         );
       } catch (error) {
         return toolError(error);
@@ -251,7 +109,7 @@ export function createServer(
   server.registerTool(
     "propose_a11y_patch",
     {
-      description: "Generate a targeted accessibility repair and unified diff. Applying changes requires explicit human approval.",
+      description: "Generate a targeted unified diff. Applying the repair requires explicit human approval through the QA agent.",
       inputSchema: pathInputSchema,
       outputSchema: accessibilityProposalSchema,
       annotations: {
@@ -272,11 +130,10 @@ export function createServer(
           path
         );
 
-        const proposal =
-          createAccessibilityProposal(path, before);
-
         return success(
-          accessibilityProposalSchema.parse(proposal)
+          accessibilityProposalSchema.parse(
+            createAccessibilityProposal(path, before)
+          )
         );
       } catch (error) {
         return toolError(error);
@@ -286,6 +143,3 @@ export function createServer(
 
   return server;
 }
-
-
-

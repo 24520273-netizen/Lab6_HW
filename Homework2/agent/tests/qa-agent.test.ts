@@ -1,4 +1,10 @@
 ﻿import {
+  createAccessibilityProposal
+} from "../../server/src/tools/a11y-patch.js";
+
+
+
+import {
   describe, it, expect,
   beforeEach, afterEach, vi
 } from "vitest";
@@ -17,10 +23,15 @@ import { join } from "node:path";
 
 import { createQaAgent } from "../src/qa-agent.js";
 
-const patch = {
-  path: "index.html",
-  before: '<img src="logo.svg">',
-  after: '<img src="logo.svg" alt="Demo logo">'
+const patch = createAccessibilityProposal(
+  "index.html",
+  '<img src="logo.svg">'
+);
+
+const scanResult = {
+  scannedFiles: 1,
+  findings: [],
+  truncated: false
 };
 
 const usage = {
@@ -109,14 +120,14 @@ function patchModel() {
       calls++;
 
       return calls === 1
-        ? toolCall("applyPatch", patch, "patch-1")
+        ? toolCall("propose_a11y_patch", { path: patch.path }, "patch-1")
         : completed();
     }
   });
 }
 
 describe("AI SDK ToolLoopAgent integration", () => {
-  it("limits real SDK execution to 20 steps", async () => {
+  it("limits real SDK execution to 15 steps", async () => {
     let calls = 0;
 
     const model = new MockLanguageModelV4({
@@ -124,31 +135,29 @@ describe("AI SDK ToolLoopAgent integration", () => {
         calls++;
 
         return toolCall(
-          "list_files",
+          "scan_env_secrets",
           {},
           `call-${calls}`
         );
       }
     });
 
-    const mcp = vi.fn(async () => ({
-      files: ["index.html"]
-    }));
+    const mcp = vi.fn(async (name: string) => name === "propose_a11y_patch" ? patch : scanResult);
 
     const session = createQaAgent(model, root, mcp);
 
     const result = await session.run("Inspect demo");
 
     expect(result.status).toBe("step-limit");
-    expect(result.steps).toBe(20);
-    expect(calls).toBe(20);
+    expect(result.steps).toBe(15);
+    expect(calls).toBe(15);
   });
 
   it("pauses before executing a mutating tool", async () => {
     const session = createQaAgent(
       patchModel(),
       root,
-      async () => ({})
+      async () => patch
     );
 
     const result = await session.run("Repair image");
@@ -161,7 +170,7 @@ describe("AI SDK ToolLoopAgent integration", () => {
     const session = createQaAgent(
       patchModel(),
       root,
-      async () => ({})
+      async () => patch
     );
 
     await session.run("Repair image");
@@ -170,14 +179,14 @@ describe("AI SDK ToolLoopAgent integration", () => {
 
     expect(result.status).toBe("completed");
     expect(await readSource()).toBe(patch.after);
-    expect(result.steps).toBeLessThanOrEqual(20);
+    expect(result.steps).toBeLessThanOrEqual(15);
   });
 
   it("does not modify source after denial", async () => {
     const session = createQaAgent(
       patchModel(),
       root,
-      async () => ({})
+      async () => patch
     );
 
     await session.run("Repair image");
@@ -201,14 +210,13 @@ describe("AI SDK ToolLoopAgent integration", () => {
 
         if (calls === 10) {
           return toolCall(
-            "applyPatch",
-            patch,
+            "propose_a11y_patch", { path: patch.path },
             "patch-budget"
           );
         }
 
         return toolCall(
-          "list_files",
+          "scan_env_secrets",
           {},
           `call-${calls}`
         );
@@ -218,7 +226,7 @@ describe("AI SDK ToolLoopAgent integration", () => {
     const session = createQaAgent(
       model,
       root,
-      async () => ({ files: ["index.html"] })
+      async (name: string) => name === "propose_a11y_patch" ? patch : scanResult
     );
 
     const paused = await session.run("Repair demo");
@@ -229,8 +237,50 @@ describe("AI SDK ToolLoopAgent integration", () => {
     const result = await session.resume("approve");
 
     expect(result.status).toBe("step-limit");
-    expect(result.steps).toBe(20);
-    expect(calls).toBe(20);
+    expect(result.steps).toBe(15);
+    expect(calls).toBe(15);
     expect(await readSource()).toBe(patch.after);
   });
 });
+
+
+
+
+describe("Homework 2 - Agent Security", () => {
+  it("rejects an invalid patch returned by MCP", async () => {
+    const session = createQaAgent(
+      patchModel(),
+      root,
+      async () => ({
+        ...patch,
+        diff: "INVALID PATCH"
+      })
+    );
+
+    await expect(
+      session.run("Repair image")
+    ).rejects.toThrow();
+
+    expect(await readSource()).toBe(patch.before);
+  });
+
+  it("returns the exact unified diff for human review", async () => {
+    const session = createQaAgent(
+      patchModel(),
+      root,
+      async () => patch
+    );
+
+    const result = await session.run("Repair image");
+
+    expect(result).toMatchObject({
+      status: "awaiting-approval",
+      approval: {
+        patch
+      }
+    });
+
+    expect(await readSource()).toBe(patch.before);
+  });
+});
+

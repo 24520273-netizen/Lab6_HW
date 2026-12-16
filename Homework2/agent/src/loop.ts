@@ -1,4 +1,4 @@
-﻿export const MAX_STEPS = 20;
+﻿export const MAX_STEPS = 15;
 
 export type StepOutcome =
   | "continue"
@@ -133,3 +133,4 @@ export function createAgentSession(
     }
   };
 }
+

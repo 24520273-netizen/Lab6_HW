@@ -6,7 +6,7 @@ import {
 } from "../src/loop.js";
 
 describe("Bounded Agent Loop", () => {
-  it("never exceeds 20 steps", async () => {
+  it("never exceeds 15 steps", async () => {
     const step = vi.fn(
       async (): Promise<StepOutcome> => "continue"
     );
@@ -14,8 +14,8 @@ describe("Bounded Agent Loop", () => {
     const result = await createAgentSession(step).run();
 
     expect(result.status).toBe("step-limit");
-    expect(result.steps).toBe(20);
-    expect(step).toHaveBeenCalledTimes(20);
+    expect(result.steps).toBe(15);
+    expect(step).toHaveBeenCalledTimes(15);
   });
 
   it("stops when the task is completed", async () => {
@@ -75,8 +75,8 @@ describe("Bounded Agent Loop", () => {
     const result = await session.resume("approve");
 
     expect(result.status).toBe("step-limit");
-    expect(result.steps).toBe(20);
-    expect(step).toHaveBeenCalledTimes(20);
+    expect(result.steps).toBe(15);
+    expect(step).toHaveBeenCalledTimes(15);
   });
 
   it("does not restart a completed session", async () => {
@@ -109,3 +109,4 @@ describe("Bounded Agent Loop", () => {
     expect(step).not.toHaveBeenCalled();
   });
 });
+
