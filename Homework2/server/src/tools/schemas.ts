@@ -28,3 +28,21 @@ export const patchOutputSchema = z.strictObject({
   before: z.string(),
   after: z.string()
 });
+
+export const secretFindingSchema = z.strictObject({
+  path: z.string().min(1),
+  line: z.number().int().positive(),
+  rule: z.enum([
+    "hardcoded-secret",
+    "exposed-token",
+    "unsafe-env-config"
+  ]),
+  detector: z.enum(["ast", "regex"]),
+  redacted: z.literal("[REDACTED]")
+});
+
+export const secretScanOutputSchema = z.strictObject({
+  scannedFiles: z.number().int().nonnegative().max(200),
+  findings: z.array(secretFindingSchema).max(200),
+  truncated: z.boolean()
+});

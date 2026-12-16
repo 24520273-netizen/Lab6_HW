@@ -83,7 +83,7 @@ describe("Exercise 2 - MCP Server Contracts", () => {
     expect(client.getProtocolEra()).toBe("modern");
   });
 
-  it("registers four read-only tools with schemas", async () => {
+  it("registers five read-only tools with schemas", async () => {
     const result = await client.listTools();
 
     expect(result.tools.map(tool => tool.name).sort())
@@ -91,7 +91,8 @@ describe("Exercise 2 - MCP Server Contracts", () => {
         "audit_wcag_route",
         "list_files",
         "propose_patch",
-        "read_source"
+        "read_source",
+        "scan_env_secrets"
       ]);
 
     for (const tool of result.tools) {
@@ -315,3 +316,216 @@ describe("MCP nested path security", () => {
     }
   });
 });
+
+describe("Homework 2 - Secret Scanner", () => {
+  it("registers scan_env_secrets as a read-only tool", async () => {
+    const result = await client.listTools();
+
+    const scanner = result.tools.find(
+      tool => tool.name === "scan_env_secrets"
+    );
+
+    expect(scanner).toBeDefined();
+    expect(scanner?.annotations?.readOnlyHint).toBe(true);
+    expect(scanner?.inputSchema).toBeDefined();
+    expect(scanner?.outputSchema).toBeDefined();
+  });
+
+  it("detects hardcoded secrets using AST inspection", async () => {
+    const secret = "synthetic-ast-key-123456789";
+
+    await writeFile(
+      join(root, "config.ts"),
+      `const config = { apiKey: "${secret}" };`
+    );
+
+    const result = await client.callTool({
+      name: "scan_env_secrets",
+      arguments: {}
+    });
+
+    expect(result.isError).not.toBe(true);
+
+    expect(result.structuredContent).toMatchObject({
+      scannedFiles: expect.any(Number),
+      truncated: false,
+      findings: expect.arrayContaining([
+        expect.objectContaining({
+          path: "config.ts",
+          line: 1,
+          detector: "ast",
+          redacted: "[REDACTED]"
+        })
+      ])
+    });
+
+    expect(JSON.stringify(result)).not.toContain(secret);
+  });
+
+  it("detects environment secrets without exposing values", async () => {
+    const secret = "synthetic-env-token-123456789";
+
+    await writeFile(
+      join(root, ".env"),
+      `ACCESS_TOKEN=${secret}`
+    );
+
+    const result = await client.callTool({
+      name: "scan_env_secrets",
+      arguments: {}
+    });
+
+    expect(result.isError).not.toBe(true);
+
+    expect(result.structuredContent).toMatchObject({
+      findings: expect.arrayContaining([
+        expect.objectContaining({
+          path: ".env",
+          line: 1,
+          detector: "regex",
+          redacted: "[REDACTED]"
+        })
+      ])
+    });
+
+    expect(JSON.stringify(result)).not.toContain(secret);
+  });
+
+  it("does not flag environment variable references as secrets", async () => {
+    await writeFile(
+      join(root, "safe.ts"),
+      "const apiKey = process.env.GEMINI_API_KEY;"
+    );
+
+    const result = await client.callTool({
+      name: "scan_env_secrets",
+      arguments: {}
+    });
+
+    expect(result.isError).not.toBe(true);
+
+    expect(result.structuredContent).toMatchObject({
+      findings: expect.not.arrayContaining([
+        expect.objectContaining({
+          path: "safe.ts"
+        })
+      ])
+    });
+  });
+
+  it("excludes dependency and generated directories", async () => {
+    const { mkdir } = await import("node:fs/promises");
+
+    const excluded = [
+      "node_modules",
+      ".git",
+      "dist",
+      "coverage"
+    ];
+
+    for (const directory of excluded) {
+      await mkdir(join(root, directory));
+
+      await writeFile(
+        join(root, directory, ".env"),
+        "API_KEY=synthetic-excluded-key-123456"
+      );
+    }
+
+    const result = await client.callTool({
+      name: "scan_env_secrets",
+      arguments: {}
+    });
+
+    expect(result.isError).not.toBe(true);
+
+    for (const directory of excluded) {
+      expect(result.structuredContent).toMatchObject({
+        findings: expect.not.arrayContaining([
+          expect.objectContaining({
+            path: expect.stringContaining(directory + "/")
+          })
+        ])
+      });
+    }
+
+    expect(JSON.stringify(result))
+      .not.toContain("synthetic-excluded-key-123456");
+  });
+
+  it("rejects arbitrary workspace paths", async () => {
+    const result = await client.callTool({
+      name: "scan_env_secrets",
+      arguments: {
+        path: ".."
+      }
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toBeUndefined();
+  });
+
+  it("does not follow junctions or symlinks outside the workspace", async () => {
+    const { symlink } = await import("node:fs/promises");
+
+    const outside = await mkdtemp(
+      join(tmpdir(), "hw2-secret-outside-")
+    );
+
+    const link = join(root, "external");
+
+    try {
+      await writeFile(
+        join(outside, ".env"),
+        "API_KEY=synthetic-private-outside-key"
+      );
+
+      await symlink(
+        outside,
+        link,
+        process.platform === "win32" ? "junction" : "dir"
+      );
+
+      const result = await client.callTool({
+        name: "scan_env_secrets",
+        arguments: {}
+      });
+
+      expect(result.isError).not.toBe(true);
+
+      expect(result.structuredContent).toMatchObject({
+        findings: expect.not.arrayContaining([
+          expect.objectContaining({
+            path: expect.stringContaining("external/")
+          })
+        ])
+      });
+
+      expect(JSON.stringify(result))
+        .not.toContain("synthetic-private-outside-key");
+    } finally {
+      await rm(link, { force: true });
+
+      await rm(outside, {
+        recursive: true,
+        force: true
+      });
+    }
+  });
+
+  it("never modifies scanned source files", async () => {
+    const original = 'const apiKey = "synthetic-readonly-key";';
+    const path = join(root, "readonly.ts");
+
+    await writeFile(path, original);
+
+    const result = await client.callTool({
+      name: "scan_env_secrets",
+      arguments: {}
+    });
+
+    expect(result.isError).not.toBe(true);
+    expect(await readFile(path, "utf8")).toBe(original);
+  });
+});
+

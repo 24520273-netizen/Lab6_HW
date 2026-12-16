@@ -1,4 +1,7 @@
-﻿import { McpServer } from "@modelcontextprotocol/server";
+﻿import { scanSecrets } from "./tools/secret-scanner.js";
+import { secretScanOutputSchema } from "./tools/schemas.js";
+
+import { McpServer } from "@modelcontextprotocol/server";
 
 import {
   emptyInputSchema,
@@ -174,5 +177,29 @@ export function createServer(
     }
   );
 
+  server.registerTool(
+    "scan_env_secrets",
+    {
+      description: "Scan the configured workspace for exposed secrets using AST and regex. Never disclose secret values.",
+      inputSchema: emptyInputSchema,
+      outputSchema: secretScanOutputSchema,
+      annotations: {
+        readOnlyHint: true
+      }
+    },
+    async () => {
+      try {
+        const result = await scanSecrets(demoRoot);
+
+        return success(
+          secretScanOutputSchema.parse(result)
+        );
+      } catch (error) {
+        return toolError(error);
+      }
+    }
+  );
+
   return server;
 }
+

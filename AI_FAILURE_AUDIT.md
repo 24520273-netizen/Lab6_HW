@@ -210,3 +210,26 @@ not newly introduced AI implementation failures.
 - No application source or test assertions modified.
 - No forced audit remediation used.
 - Status: Resolved.
+
+## HW2-A02 - MCP Tool Discovery Regression
+
+- Phase: Secret scanner GREEN implementation.
+- Observation: 3 transport tests failed.
+- Cause: AI-assisted implementation added a fifth MCP tool,
+  but inherited HTTP and stdio tests still expected four tools.
+- Correction: Assert the exact names of all five registered tools.
+- Transport security assertions were preserved.
+- Verification: All MCP and transport tests passed.
+- Status: Fixed.
+
+## HW2-A03 - Secret Scanner Truncation
+
+- Observation: AST and regex detectors returned 200 findings
+  without reporting that additional findings were omitted.
+- Initial security test result: 5/7 PASS.
+- Correction: Detect one additional finding internally while
+  preserving the maximum output size of 200 findings.
+- Verification: 7/7 scanner security tests passed.
+- Full regression: 80/80 Vitest tests passed.
+- TypeScript, ESLint and build: PASS.
+- Status: Fixed.

@@ -111,9 +111,16 @@ describe("MCP HTTP Transport Security", () => {
 
       const result = await client.listTools();
 
-      expect(result.tools).toHaveLength(4);
+      expect(result.tools.map(tool => tool.name).sort()).toEqual([
+        "audit_wcag_route",
+        "list_files",
+        "propose_patch",
+        "read_source",
+        "scan_env_secrets"
+      ]);
     } finally {
       await client.close();
     }
   });
 });
+
