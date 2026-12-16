@@ -167,3 +167,32 @@ Production deployment is not approved.
 - Evidence collected against commit 917db0c.
 - No application source or test assertions were modified.
 - See Homework1/evidence/INDEX.md for verification details.
+
+# Homework 2 Development Audit
+
+## Exercise 2 Baseline
+
+Date: 2026-12-16
+
+- TypeScript: PASS.
+- ESLint: PASS.
+- Vitest: 65/65 PASS across 11 test files.
+- Production build: PASS.
+- Real stdio integration: PASS.
+- Real Playwright MCP integration: PASS.
+- Real Chrome DevTools MCP integration: PASS.
+- Existing self-healing approval and denial tests: PASS.
+
+## HW2-A01 - Inherited Dependency Vulnerabilities
+
+- Full npm audit: 3 vulnerabilities.
+- Severity: 1 moderate and 2 critical.
+- Affected dependencies: @vitest/mocker and tinypool.
+- Inherited Vitest version: 3.2.7.
+- Production dependency audit: 0 vulnerabilities.
+- Recommended upgrade: Vitest 5.1.2.
+- Deprecated dependencies and install-script warnings observed.
+- Status: Pending controlled upgrade and regression verification.
+
+These are inherited baseline observations,
+not newly introduced AI implementation failures.
