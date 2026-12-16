@@ -164,3 +164,51 @@ small {
     padding: 12px;
   }
 }
+
+/* Incident Stories Carousel */
+
+.story-content {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.story-image {
+  display: block;
+  width: 100%;
+  height: 280px;
+  object-fit: contain;
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+.story-counter {
+  margin: 0;
+  color: #475569;
+  font-weight: 600;
+}
+
+.story-controls {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.story-controls button {
+  min-height: 44px;
+  min-width: 100px;
+}
+
+.story-controls button:disabled {
+  background: #e2e8f0;
+  color: #475569;
+  opacity: 1;
+}
+
+@media (max-width: 480px) {
+  .story-image {
+    height: 200px;
+  }
+}

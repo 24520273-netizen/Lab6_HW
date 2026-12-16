@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import type { AuthPort, ClientUser } from "./auth";
 import { publishPost, feedSchema } from "./upload";
 import { EvidencePostCard } from "./components/EvidencePostCard";
+import { IncidentStoriesCarousel } from "./components/IncidentStoriesCarousel";
 import type { PostRecord } from "./upload";
 
 interface AppProps {
@@ -244,6 +245,12 @@ export function App({ auth, mockMode }: AppProps) {
         {status && <p role="status">{status}</p>}
         {error && <p role="alert">{error}</p>}
       </section>
+
+      <IncidentStoriesCarousel
+        posts={posts}
+        loading={feedLoading}
+        unavailable={Boolean(feedError)}
+      />
 
       <section aria-label="Social Evidence Feed">
         <h2>Social Evidence Feed</h2>
