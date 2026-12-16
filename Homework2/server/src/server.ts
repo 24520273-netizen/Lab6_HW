@@ -1,4 +1,11 @@
-﻿import { scanSecrets } from "./tools/secret-scanner.js";
+﻿import { auditRoute } from "./tools/route-audit.js";
+
+import {
+  routeAuditInputSchema,
+  routeAuditOutputSchema
+} from "./tools/schemas.js";
+
+import { scanSecrets } from "./tools/secret-scanner.js";
 import { secretScanOutputSchema } from "./tools/schemas.js";
 
 import { McpServer } from "@modelcontextprotocol/server";
@@ -51,7 +58,7 @@ function toolError(error: unknown) {
 }
 
 export function createServer(
-  demoRoot: string
+  demoRoot: string, options: { auditOrigin?: string } = {}
 ): McpServer {
   const server = new McpServer({
     name: "lab6-developer-mcp",
@@ -106,6 +113,36 @@ export function createServer(
     }
   );
 
+  const auditOrigin = options.auditOrigin;
+
+  if (auditOrigin !== undefined) {
+    server.registerTool(
+      "audit_wcag_route",
+      {
+        description: "Audit a permitted local route using Playwright accessibility data.",
+        inputSchema: routeAuditInputSchema,
+        outputSchema: routeAuditOutputSchema,
+        annotations: {
+          readOnlyHint: true
+        }
+      },
+      async ({ url }) => {
+        try {
+          const result = await auditRoute(
+            url,
+            auditOrigin
+          );
+
+          return success(
+            routeAuditOutputSchema.parse(result)
+          );
+        } catch (error) {
+          return toolError(error);
+        }
+      }
+    );
+  } else {
+
   server.registerTool(
     "audit_wcag_route",
     {
@@ -138,6 +175,9 @@ export function createServer(
       }
     }
   );
+
+
+  }
 
   server.registerTool(
     "propose_patch",
@@ -202,4 +242,5 @@ export function createServer(
 
   return server;
 }
+
 

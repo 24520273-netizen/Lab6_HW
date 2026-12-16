@@ -46,3 +46,23 @@ export const secretScanOutputSchema = z.strictObject({
   findings: z.array(secretFindingSchema).max(200),
   truncated: z.boolean()
 });
+
+export const routeAuditInputSchema = z.strictObject({
+  url: z.string().url().max(2048)
+});
+
+export const routeViolationSchema = z.strictObject({
+  rule: z.enum([
+    "button-name",
+    "input-label",
+    "heading-order",
+    "image-alt"
+  ]),
+  message: z.string()
+});
+
+export const routeAuditOutputSchema = z.strictObject({
+  url: z.string(),
+  violationCount: z.number().int().nonnegative(),
+  violations: z.array(routeViolationSchema)
+});
