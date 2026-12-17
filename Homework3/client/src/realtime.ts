@@ -1,13 +1,13 @@
 ﻿import Pusher from "pusher-js";
 
-export type SubscribeToPosts = (
+export type SubscribeToDashboard = (
   handler: (data: unknown) => void
 ) => () => void;
 
-export function createPostSubscriber(
+export function createDashboardSubscriber(
   key?: string,
   cluster?: string
-): SubscribeToPosts | undefined {
+): SubscribeToDashboard | undefined {
   if (!key?.trim() || !cluster?.trim()) {
     return undefined;
   }
@@ -18,13 +18,13 @@ export function createPostSubscriber(
       forceTLS: true
     });
 
-    const channel = pusher.subscribe("evidence-feed");
+    const channel = pusher.subscribe("man-dan-fc");
 
-    channel.bind("post-created", handler);
+    channel.bind("dashboard-event", handler);
 
     return () => {
-      channel.unbind("post-created", handler);
-      pusher.unsubscribe("evidence-feed");
+      channel.unbind("dashboard-event", handler);
+      pusher.unsubscribe("man-dan-fc");
       pusher.disconnect();
     };
   };

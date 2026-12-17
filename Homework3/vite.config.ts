@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   root: "client",
+  envDir: "..",
   plugins: [react()],
   server: {
     host: "127.0.0.1",
@@ -14,3 +15,4 @@ export default defineConfig({
     emptyOutDir: true
   }
 });
+

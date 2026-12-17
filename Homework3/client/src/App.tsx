@@ -1,4 +1,4 @@
-﻿import { useReducer } from "react";
+﻿import { useEffect, useReducer } from "react";
 
 import { DashboardMetrics } from "./components/DashboardMetrics";
 import { MatchHistory } from "./components/MatchHistory";
@@ -6,12 +6,36 @@ import { FanReactions } from "./components/FanReactions";
 
 import { applyDashboardEvent } from "./state/dashboard";
 import { initialDashboard } from "./state/fixtures";
+import type { SubscribeToDashboard } from "./realtime";
 
-export default function App() {
-  const [state] = useReducer(
+export default function App({
+  subscribe
+}: {
+  subscribe?: SubscribeToDashboard;
+} = {}) {
+  const [state, dispatch] = useReducer(
     applyDashboardEvent,
     initialDashboard
   );
+
+  useEffect(() => {
+    if (!subscribe) {
+      return;
+    }
+
+    let active = true;
+
+    const unsubscribe = subscribe(data => {
+      if (active) {
+        dispatch(data);
+      }
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [subscribe]);
 
   return (
     <main className="dashboard">
@@ -23,6 +47,12 @@ export default function App() {
         <h1>Man Dan FC Streak Tracker</h1>
 
         <p>Demo data - simulated football results</p>
+
+        <p className="status">
+          {subscribe
+            ? "Realtime subscription enabled"
+            : "Demo mode - Pusher not configured"}
+        </p>
       </header>
 
       <DashboardMetrics state={state} />
