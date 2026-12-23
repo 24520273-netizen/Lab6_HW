@@ -62,3 +62,78 @@ jobs:
 
       - name: Production dependency audit
         run: npm audit --omit=dev
+
+  pages-build:
+    name: Build Homework 3 for GitHub Pages
+    needs: quality
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+      pages: read
+
+    defaults:
+      run:
+        working-directory: Homework3
+
+    env:
+      VITE_PUSHER_KEY: ${{ vars.HW3_PUSHER_KEY }}
+      VITE_PUSHER_CLUSTER: ${{ vars.HW3_PUSHER_CLUSTER }}
+      VITE_SENTRY_DSN: ${{ vars.HW3_SENTRY_DSN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.21.0"
+          cache: npm
+          cache-dependency-path: Homework3/package-lock.json
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate frontend configuration
+        run: |
+          test -n "$VITE_PUSHER_KEY"
+          test -n "$VITE_PUSHER_CLUSTER"
+          test -n "$VITE_SENTRY_DSN"
+
+      - name: Build public application
+        run: npm run build -- --base=/Lab6_HW/
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: Homework3/dist/client
+
+  pages-deploy:
+    name: Deploy Homework 3
+    needs: pages-build
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
