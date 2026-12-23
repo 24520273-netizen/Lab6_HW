@@ -1,4 +1,5 @@
-﻿import "./style.css";
+﻿import { rootOptions } from "./instrument";
+import "./style.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -19,7 +20,7 @@ if (!root) {
   throw new Error("Missing React root element");
 }
 
-createRoot(root).render(
+createRoot(root, rootOptions).render(
   <StrictMode>
     <App subscribe={subscribe} />
   </StrictMode>
