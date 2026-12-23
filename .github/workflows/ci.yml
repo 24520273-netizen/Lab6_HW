@@ -1,0 +1,64 @@
+﻿name: Lab 6 Homework 3 CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Homework 3 Quality Gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: Homework3
+
+    env:
+      CI: "true"
+      VITE_PUSHER_KEY: ""
+      VITE_PUSHER_CLUSTER: ""
+      VITE_SENTRY_DSN: ""
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.21.0"
+          cache: npm
+          cache-dependency-path: Homework3/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Gate 1 - TypeScript
+        run: npm run typecheck
+
+      - name: Gate 2 - ESLint
+        run: npm run lint
+
+      - name: Gate 3 - Vitest
+        run: npm test
+
+      - name: Gate 4 - Playwright E2E
+        run: npm run test:e2e
+
+      - name: Gate 5 - Production build
+        run: npm run build
+
+      - name: Gate 6 - Dependency security audit
+        run: npm audit
+
+      - name: Production dependency audit
+        run: npm audit --omit=dev
